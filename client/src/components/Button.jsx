@@ -1,6 +1,6 @@
 import styles from './Button.module.css';
 
-/** variant: "primary" (orange) or "secondary" (steel border). */
+/** variant: "primary" (orange), "secondary" (steel border) or "danger" (red). */
 export function Button({ variant = 'primary', type = 'button', ...buttonProps }) {
   return (
     <button

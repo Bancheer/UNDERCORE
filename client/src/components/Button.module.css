@@ -9,6 +9,8 @@
   border-radius: var(--radius-control);
   font-size: var(--text-size-small);
   font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -48,4 +50,15 @@
 
 .secondary:active:enabled {
   background: var(--surface-active);
+}
+
+.danger {
+  border-color: var(--negative);
+  background: var(--negative-subtle);
+  color: var(--negative);
+}
+
+.danger:hover:enabled {
+  background: var(--negative);
+  color: var(--background-primary);
 }

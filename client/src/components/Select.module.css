@@ -1,0 +1,82 @@
+.wrapper {
+  position: relative;
+  display: block;
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--space-8);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-subtle);
+}
+
+.icon {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.select option {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+}
+
+/*
+ * New browsers can style the opened list. Others ignore this block and show
+ * the standard list of the operating system, which works the same way.
+ */
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select::picker(select) {
+    margin-top: var(--space-1);
+    padding: var(--space-1) 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-secondary);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .select option {
+    min-height: 2rem;
+    padding: 0 var(--space-3);
+    font-size: var(--text-size-small);
+  }
+
+  .select option:hover,
+  .select option:focus-visible {
+    background: var(--surface-active);
+    outline: none;
+  }
+
+  .select option:checked {
+    color: var(--accent-text);
+  }
+
+  .select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}

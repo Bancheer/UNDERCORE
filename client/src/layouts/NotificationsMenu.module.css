@@ -1,0 +1,57 @@
+.trigger {
+  position: relative;
+  display: inline-flex;
+}
+
+.marker {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent-primary);
+  pointer-events: none;
+}
+
+.panel {
+  width: min(22rem, calc(100vw - 2 * var(--space-4)));
+  max-height: 28rem;
+  overflow-y: auto;
+}
+
+.title,
+.empty {
+  padding: var(--space-3) var(--space-4);
+}
+
+.item {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--text-size-small);
+  text-decoration: none;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--surface-active);
+  outline: none;
+  box-shadow: inset 2px 0 var(--accent-primary);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+.profit {
+  color: var(--negative);
+  font-family: var(--font-mono);
+}
+
+.campaign {
+  color: var(--text-secondary);
+}

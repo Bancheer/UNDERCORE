@@ -1,0 +1,64 @@
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-primary);
+}
+
+.primary {
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.value {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.primary .value {
+  font-size: var(--text-size-metric);
+  letter-spacing: -0.05em;
+}
+
+.details {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.good {
+  color: var(--positive);
+}
+
+.bad {
+  color: var(--negative);
+}
+
+/* The place is reserved while loading and for one-day periods without a line. */
+.trend {
+  min-height: 24px;
+}

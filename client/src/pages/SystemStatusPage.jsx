@@ -26,6 +26,7 @@ export function SystemStatusPage() {
   return (
     <>
       <div className={styles.header}>
+        <title>System status | UNDERCORE</title>
         <h1>System status</h1>
         <Button onClick={refresh} disabled={isLoading}>
           <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />

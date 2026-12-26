@@ -1,0 +1,36 @@
+.wrapper {
+  position: relative;
+  display: block;
+}
+
+.input {
+  padding-left: var(--space-8);
+  text-overflow: ellipsis;
+}
+
+.icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.shortcut {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.input:focus ~ .shortcut,
+.input:not(:placeholder-shown) ~ .shortcut {
+  display: none;
+}
