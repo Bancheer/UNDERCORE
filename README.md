@@ -2,7 +2,7 @@
 
 Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
 
-**Текущее состояние:** готовы фундамент (Phase 1) и интерфейс всех страниц. Они работают на демо-данных в браузере. Настоящего входа, таблиц в базе и API кампаний пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц и база данных (Phase 2). Страницы пока показывают демо-данные из браузера, а не из базы: API, который их соединит, появится в Phase 3. Настоящего входа ещё нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
 
 ## Технологии
 
@@ -49,7 +49,7 @@ docker compose up -d
 docker compose ps
 ```
 
-**Способ Б: PostgreSQL, установленный в Windows.** Замените `16` на свою версию. Команды спросят пароль пользователя `postgres`, который вы задали при установке.
+**Способ Б: PostgreSQL, установленный в Windows.** Замените `16` на свою версию, нужна 15 или новее. Команды спросят пароль пользователя `postgres`, который вы задали при установке.
 
 ```powershell
 $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
@@ -60,7 +60,14 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 
 Используйте только один способ: оба занимают порт 5432.
 
-### 4. Запустите приложение
+### 4. Создайте таблицы и демо-данные
+
+```powershell
+npm run db:migrate
+npm run db:seed
+```
+
+### 5. Запустите приложение
 
 ```powershell
 npm run dev
@@ -75,6 +82,11 @@ npm run dev
 | `npm run dev`              | Запускает сервер (порт 3000) и клиент (порт 5173) |
 | `npm test`                 | Тесты клиента и сервера, база данных не нужна     |
 | `npm run test:integration` | Тесты с настоящей базой `undercore_test`          |
+| `npm run db:migrate`       | Создаёт или обновляет таблицы                     |
+| `npm run db:status`        | Показывает, какие миграции выполнены              |
+| `npm run db:seed`          | Заполняет пустую базу демо-данными                |
+| `npm run db:reset`         | **Удаляет всё** в локальной базе и создаёт заново |
+| `npm run db:query 01`      | Выполняет учебный SQL-запрос с этим номером       |
 | `npm run lint`             | Ищет ошибки в коде                                |
 | `npm run format`           | Форматирует файлы                                 |
 | `npm run build`            | Собирает клиент для production в `client/dist`    |
@@ -84,6 +96,8 @@ npm run dev
 | Что видно                               | Причина и решение                                                                      |
 | --------------------------------------- | -------------------------------------------------------------------------------------- |
 | `Invalid environment variables`         | Нет файла `.env` или в нём ошибка. Имя переменной указано в сообщении                  |
+| `relation "users" does not exist`       | Таблиц ещё нет. Выполните `npm run db:migrate`                                         |
+| `was changed after it had been applied` | Выполненную миграцию изменили. Верните файл, а изменение запишите в новую миграцию     |
 | `EADDRINUSE`                            | Порт 3000 занят. Найти процесс: `Get-NetTCPConnection -LocalPort 3000`                 |
 | На странице Database: `Offline`         | PostgreSQL не запущен или неверен `DATABASE_URL`. Причина записана в терминале сервера |
 | В логе `password authentication failed` | Пароль в `DATABASE_URL` не совпадает с паролем пользователя `undercore`                |
@@ -94,6 +108,8 @@ npm run dev
 - [Архитектура](docs/architecture/overview.md)
 - [Дизайн-система](docs/design/design-system.md)
 - [Схема базы данных](docs/database/schema.md)
-- [Разбор Phase 1, упражнения и вопросы](docs/learning/phase-01.md)
+- [Примеры SQL-запросов](docs/database/queries.md)
+- [PostgreSQL и MySQL: различия](docs/database/postgresql-vs-mysql.md)
+- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md)
 - Разбор дизайна: [первая итерация](docs/learning/design-iteration-01.md), [остальные страницы](docs/learning/design-iteration-02.md)
-- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md)
+- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md)

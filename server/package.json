@@ -7,9 +7,15 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration"
+    "test:integration": "vitest run tests/integration --no-file-parallelism",
+    "db:migrate": "node database/cli.js migrate",
+    "db:status": "node database/cli.js status",
+    "db:seed": "node database/cli.js seed",
+    "db:reset": "node database/cli.js reset",
+    "db:query": "node database/cli.js query"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
     "pg": "^8.23.1",
