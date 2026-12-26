@@ -1,0 +1,41 @@
+.shell {
+  --current-sidebar-width: var(--sidebar-width);
+}
+
+.collapsed {
+  --current-sidebar-width: var(--sidebar-width-collapsed);
+}
+
+.workspace {
+  min-height: 100dvh;
+  margin-left: var(--current-sidebar-width);
+  transition: margin-left var(--duration-base) var(--easing-standard);
+}
+
+.content {
+  padding: var(--space-6);
+}
+
+.backdrop {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .workspace {
+    margin-left: 0;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-sidebar);
+    background: var(--backdrop);
+  }
+}
+
+@media (max-width: 639px) {
+  .content {
+    padding: var(--space-4);
+  }
+}

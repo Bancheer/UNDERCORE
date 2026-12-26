@@ -42,4 +42,13 @@
   --positive-subtle: rgba(0, 200, 117, 0.08);
   --negative-subtle: rgba(255, 59, 48, 0.08);
   --warning-subtle: rgba(255, 181, 71, 0.08);
+
+  /* Chart series */
+  --chart-revenue: #f2f3f5;
+  --chart-spend: #ff4d00;
+  --chart-profit: #00c875;
+  --chart-loss: #ff3b30;
+
+  /* Dims the page behind a modal window or the mobile menu */
+  --backdrop: rgba(8, 9, 10, 0.72);
 }

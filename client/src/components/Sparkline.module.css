@@ -1,0 +1,13 @@
+.sparkline {
+  display: block;
+  width: 100%;
+  height: 24px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5px;
+}
+
+/* The drawing is stretched to the panel, the line must stay equally thin. */
+.sparkline polyline {
+  vector-effect: non-scaling-stroke;
+}

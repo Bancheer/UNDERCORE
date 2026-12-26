@@ -1,0 +1,66 @@
+.page {
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  min-height: 100dvh;
+}
+
+.panel {
+  display: grid;
+  align-items: center;
+  padding: var(--space-8) clamp(1.5rem, 6vw, 6rem);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 25rem;
+}
+
+.title {
+  margin-top: var(--space-2);
+}
+
+.form input:not([type='checkbox']),
+.form > button {
+  height: 2.75rem;
+}
+
+.submitError {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--negative);
+  background: var(--negative-subtle);
+}
+
+.demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: var(--text-size-small);
+}
+
+.demoLabel {
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  text-transform: uppercase;
+}
+
+.demo button {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 1023px) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .panel {
+    align-items: start;
+    justify-items: center;
+  }
+}

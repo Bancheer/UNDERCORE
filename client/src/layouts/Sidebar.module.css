@@ -1,0 +1,203 @@
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--layer-sidebar);
+  display: flex;
+  flex-direction: column;
+  width: var(--current-sidebar-width);
+  border-right: 1px solid var(--border-default);
+  background: var(--background-secondary);
+  overflow: hidden;
+  transition: width var(--duration-base) var(--easing-standard);
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--topbar-height);
+  padding: 0 17px;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.brand svg {
+  flex: none;
+}
+
+.brandText {
+  display: grid;
+}
+
+.wordmark {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.byline {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.navigation {
+  flex: 1;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.group {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.group:last-child {
+  border-bottom: 0;
+}
+
+.groupTitle {
+  height: 1.75rem;
+  padding: 0 var(--space-6);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  line-height: 1.75rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 2.25rem;
+  padding: 0 var(--space-6) 0 calc(var(--space-6) - 1px);
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.item svg {
+  flex: none;
+}
+
+.item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.item:focus-visible,
+.status:focus-visible,
+.brand:focus-visible {
+  outline-offset: -2px;
+}
+
+/* NavLink sets aria-current on the link of the open page. */
+.item[aria-current='page'] {
+  background: var(--accent-subtle);
+  box-shadow: inset 2px 0 var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.item[aria-current='page'] svg {
+  color: var(--accent-primary);
+}
+
+.itemNumber {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.item:hover .itemNumber {
+  color: var(--text-secondary);
+}
+
+.footer {
+  flex: none;
+  border-top: 1px solid var(--border-default);
+}
+
+.status {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.status:hover {
+  background: var(--surface-hover);
+}
+
+.statusRow {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+/* Collapsed: only icons are left. */
+.collapsed .brandText,
+.collapsed .itemText,
+.collapsed .itemNumber,
+.collapsed .build,
+.collapsed .statusLabel {
+  display: none;
+}
+
+.collapsed .groupTitle {
+  visibility: hidden;
+  height: 0;
+}
+
+.collapsed .status {
+  justify-content: center;
+  height: 2.5rem;
+  padding-inline: 0;
+}
+
+.collapsed .statusRow {
+  width: 8px;
+  overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    z-index: calc(var(--layer-sidebar) + 1);
+    width: 17rem;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform var(--duration-base) var(--easing-standard),
+      visibility var(--duration-base);
+  }
+
+  /* Visible at once: a hidden element cannot receive the keyboard focus. */
+  .open {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--duration-base) var(--easing-standard);
+  }
+
+  .item {
+    height: 2.75rem;
+  }
+}

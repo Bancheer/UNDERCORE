@@ -10,8 +10,17 @@
   --radius-panel: 0;
   --radius-control: 2px;
 
-  --control-height: 2.5rem; /* 40px */
-  --topbar-height: 4rem; /* 64px */
+  --control-height: 2.25rem; /* 36px */
+  --row-height: 2.5rem; /* 40px: table rows */
+  --topbar-height: 3.75rem; /* 60px */
+  --sidebar-width: 14.5rem; /* 232px */
+  --sidebar-width-collapsed: 4rem; /* 64px */
+
+  /* Layers from bottom to top */
+  --layer-sticky: 1;
+  --layer-topbar: 10;
+  --layer-sidebar: 20;
+  --layer-overlay: 30;
 
   /* Only layers above the page, such as menus and modals, may use a shadow */
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.32);
@@ -23,4 +32,12 @@
    *   tablet   640px to 1023px
    *   desktop  1024px and wider
    */
+}
+
+/* A finger needs a bigger target than a mouse pointer. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem; /* 44px */
+    --row-height: 2.75rem;
+  }
 }

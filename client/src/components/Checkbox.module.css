@@ -1,0 +1,44 @@
+.checkbox {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-size-small);
+  cursor: pointer;
+}
+
+.input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-control);
+  background: var(--background-tertiary);
+  cursor: pointer;
+}
+
+.input:checked,
+.input:indeterminate {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+}
+
+.input:checked::after {
+  width: 5px;
+  height: 9px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+  content: '';
+}
+
+.input:indeterminate::after {
+  width: 8px;
+  height: 2px;
+  background: var(--on-accent);
+  content: '';
+}

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.jsx';
-import { ThemeProvider } from '../src/context/ThemeProvider.jsx';
+import { AppProviders } from '../src/context/AppProviders.jsx';
+import { SystemStatusPage } from '../src/pages/SystemStatusPage.jsx';
 
 const HEALTH = {
   success: true,
@@ -24,13 +25,11 @@ function stubFetch(answers) {
   return fetchMock;
 }
 
-function renderApp(path = '/') {
+function renderWithProviders(page, path = '/') {
   return render(
-    <ThemeProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </ThemeProvider>,
+    <AppProviders>
+      <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
+    </AppProviders>,
   );
 }
 
@@ -38,7 +37,7 @@ describe('System status page', () => {
   it('shows the loading state first and then the result', async () => {
     stubFetch({ '/api/v1/health': { body: HEALTH }, '/api/v1/ready': { body: READY } });
 
-    renderApp();
+    renderWithProviders(<SystemStatusPage />);
 
     expect(screen.getAllByText('Checking')).toHaveLength(2);
     expect(await screen.findAllByText('Online')).toHaveLength(2);
@@ -53,7 +52,7 @@ describe('System status page', () => {
       '/api/v1/ready': { body: DATABASE_DOWN, status: 503 },
     });
 
-    renderApp();
+    renderWithProviders(<SystemStatusPage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('PostgreSQL');
     expect(screen.getByText('Online')).toBeInTheDocument();
@@ -63,7 +62,7 @@ describe('System status page', () => {
   it('reports the database as unknown when the API is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
-    renderApp();
+    renderWithProviders(<SystemStatusPage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('API is not responding');
     expect(screen.getByText('Offline')).toBeInTheDocument();
@@ -75,7 +74,7 @@ describe('System status page', () => {
       '/api/v1/health': { body: HEALTH },
       '/api/v1/ready': { body: READY },
     });
-    renderApp();
+    renderWithProviders(<SystemStatusPage />);
     await screen.findAllByText('Online');
 
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
@@ -86,9 +85,12 @@ describe('System status page', () => {
 });
 
 describe('Application frame', () => {
-  it('switches the theme and remembers it', async () => {
+  beforeEach(() => {
     stubFetch({ '/api/v1/health': { body: HEALTH }, '/api/v1/ready': { body: READY } });
-    renderApp();
+  });
+
+  it('switches the theme and remembers it', async () => {
+    renderWithProviders(<App />, '/system');
     await screen.findAllByText('Online');
 
     fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
@@ -97,9 +99,39 @@ describe('Application frame', () => {
     expect(localStorage.getItem('undercore.theme')).toBe('light');
   });
 
-  it('shows the not found page for an unknown address', () => {
-    renderApp('/missing');
+  it('shows the not found page for an unknown address', async () => {
+    renderWithProviders(<App />, '/missing');
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    await screen.findByText('Online');
+  });
+
+  it('says honestly that a planned page is not built', async () => {
+    renderWithProviders(<App />, '/reports');
+
+    expect(screen.getByText('Reports is planned for phase 5')).toBeInTheDocument();
+    await screen.findByText('Online');
+  });
+});
+
+describe('Login', () => {
+  it('rejects empty fields and a wrong password, then opens Overview', async () => {
+    stubFetch({ '/api/v1/health': { body: HEALTH }, '/api/v1/ready': { body: READY } });
+    renderWithProviders(<App />, '/login');
+    const submit = screen.getByRole('button', { name: 'Sign in' });
+
+    fireEvent.click(submit);
+    expect(screen.getByText('Enter your password')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('incorrect');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fill in demo account' }));
+    fireEvent.click(submit);
+    expect(
+      await screen.findByRole('heading', { name: 'Overview' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });

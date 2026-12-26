@@ -2,16 +2,16 @@
 
 Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
 
-**Текущее состояние:** готова Phase 1, фундамент. Работают сервер, React-приложение, подключение к PostgreSQL и страница состояния системы. Кампаний, входа и отчётов пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+**Текущее состояние:** готовы фундамент (Phase 1) и первая итерация дизайна. Экраны Login, Overview и Campaigns работают на демо-данных в браузере. Настоящего входа, таблиц в базе и API кампаний пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
 
 ## Технологии
 
-| Часть       | Что используется                                           |
-| ----------- | ---------------------------------------------------------- |
-| Frontend    | React 19, Vite 8, React Router 8, CSS Modules, Lucide      |
-| Backend     | Node.js, Express 5, Zod, Helmet                            |
-| База данных | PostgreSQL 16, драйвер `pg`, SQL без ORM                   |
-| Качество    | Vitest, Supertest, React Testing Library, ESLint, Prettier |
+| Часть       | Что используется                                                |
+| ----------- | --------------------------------------------------------------- |
+| Frontend    | React 19, Vite 8, React Router 8, CSS Modules, Recharts, Lucide |
+| Backend     | Node.js, Express 5, Zod, Helmet                                 |
+| База данных | PostgreSQL 16, драйвер `pg`, SQL без ORM                        |
+| Качество    | Vitest, Supertest, React Testing Library, ESLint, Prettier      |
 
 ## Запуск на Windows 11 (PowerShell)
 
@@ -66,7 +66,7 @@ $psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
 npm run dev
 ```
 
-Откройте <http://localhost:5173>. Блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
+Откройте <http://localhost:5173/login> и нажмите **Fill in demo account**. На странице <http://localhost:5173/system> блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
 
 ## Команды
 
@@ -92,6 +92,8 @@ npm run dev
 ## Документация
 
 - [Архитектура](docs/architecture/overview.md)
+- [Дизайн-система](docs/design/design-system.md)
 - [Схема базы данных](docs/database/schema.md)
 - [Разбор Phase 1, упражнения и вопросы](docs/learning/phase-01.md)
+- [Разбор первой итерации дизайна](docs/learning/design-iteration-01.md)
 - Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md)

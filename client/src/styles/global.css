@@ -39,8 +39,23 @@ h1 {
   text-transform: uppercase;
 }
 
-button {
+h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-size-body);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+button,
+input,
+select {
   font: inherit;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 a {
@@ -50,4 +65,28 @@ a {
 :focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: var(--on-accent);
+}
+
+/* Read by screen readers, invisible on the screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Small technical caption: monospace, uppercase, muted. */
+.tech-label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
