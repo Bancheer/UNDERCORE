@@ -30,4 +30,10 @@
   --positive-subtle: rgba(0, 115, 74, 0.08);
   --negative-subtle: rgba(196, 38, 29, 0.08);
   --warning-subtle: rgba(135, 84, 0, 0.08);
+
+  --chart-revenue: #151619;
+  --chart-profit: #00734a;
+  --chart-loss: #c4261d;
+
+  --backdrop: rgba(21, 22, 25, 0.48);
 }

@@ -1,17 +1,24 @@
 .indicator {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   color: var(--text-secondary);
 }
 
 .marker {
-  width: 10px;
-  height: 10px;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border: 1px solid currentColor;
 }
 
-.online {
+/* Only the marker is colored: a long column of green text would be tiring. */
+.label {
+  color: var(--text-primary);
+}
+
+.online,
+.active {
   color: var(--positive);
 }
 
@@ -19,8 +26,26 @@
   color: var(--negative);
 }
 
-/* Filled marker: a definite answer. Empty marker: no answer. */
+.degraded,
+.paused {
+  color: var(--warning);
+}
+
+.archived {
+  color: var(--text-muted);
+}
+
+/*
+ * The shape repeats the meaning of the color.
+ * Filled: a definite answer. Half: working partly. Empty: nothing is running.
+ */
 .online .marker,
+.active .marker,
 .offline .marker {
   background: currentColor;
+}
+
+.degraded .marker,
+.paused .marker {
+  background: linear-gradient(to right, currentColor 50%, transparent 50%);
 }

@@ -1,0 +1,14 @@
+.wrapper {
+  position: relative;
+  display: block;
+}
+
+.wrapper:has(.suffix) input {
+  padding-right: calc(var(--control-height) + var(--space-1));
+}
+
+.suffix {
+  position: absolute;
+  top: 0;
+  right: 0;
+}

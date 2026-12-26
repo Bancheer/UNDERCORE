@@ -1,0 +1,137 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.legend {
+  display: flex;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-size-small);
+  cursor: pointer;
+}
+
+.legendItem:hover {
+  background: var(--surface-hover);
+}
+
+.legendItem[aria-pressed='false'] {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.legendItem[aria-pressed='false'] .swatch {
+  opacity: 0.3;
+}
+
+/* Each series has its own shape, so color is not the only difference. */
+.swatch {
+  flex: none;
+  width: 16px;
+}
+
+.revenue {
+  height: 2px;
+  background: var(--chart-revenue);
+}
+
+/* A small step, the same as on the chart. */
+.spend {
+  height: 8px;
+  background:
+    linear-gradient(var(--chart-spend), var(--chart-spend)) 0 100% / 8px 2px no-repeat,
+    linear-gradient(var(--chart-spend), var(--chart-spend)) 7px 0 / 2px 100% no-repeat,
+    linear-gradient(var(--chart-spend), var(--chart-spend)) 100% 0 / 8px 2px no-repeat;
+}
+
+.profit {
+  height: 10px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--chart-profit) 0 1.5px,
+    transparent 1.5px 4px
+  );
+}
+
+.views {
+  border: 1px solid var(--border-default);
+  border-right: 0;
+}
+
+.views button {
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+}
+
+.content {
+  height: 20rem;
+}
+
+.tooltip {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-secondary);
+  font-size: var(--text-size-small);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tooltipValue {
+  margin-left: auto;
+  padding-left: var(--space-6);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableScroller {
+  height: 100%;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-spacing: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  height: 2rem;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table tr > :first-child {
+  text-align: left;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--background-tertiary);
+  color: var(--text-muted);
+  font-size: var(--text-size-label);
+  text-transform: uppercase;
+}

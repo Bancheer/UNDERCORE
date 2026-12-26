@@ -1,0 +1,17 @@
+.panel {
+  position: fixed;
+  z-index: var(--layer-overlay);
+  min-width: 11rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-secondary);
+  box-shadow: var(--shadow-overlay);
+  animation: appear var(--duration-fast) var(--easing-standard);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

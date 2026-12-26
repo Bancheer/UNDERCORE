@@ -1,0 +1,194 @@
+.scroller {
+  overflow: auto;
+  max-height: var(--table-max-height, none);
+}
+
+.scroller:focus-visible {
+  outline-offset: -2px;
+}
+
+/* "separate" is required: collapsed borders do not move with sticky cells. */
+.table {
+  --select-width: 0px;
+
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: var(--text-size-small);
+  white-space: nowrap;
+}
+
+.table:has(.selectCell) {
+  --select-width: 2.5rem;
+}
+
+.table th,
+.table td {
+  height: var(--row-height);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-primary);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table tr > .numeric:last-child {
+  padding-right: var(--space-4);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-sticky);
+  border-bottom-color: var(--border-strong);
+  background: var(--background-tertiary);
+  color: var(--text-muted);
+  font-size: var(--text-size-label);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table .numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.table thead .numeric {
+  font-family: var(--font-body);
+}
+
+.table .stickyLeft,
+.table .stickyRight {
+  position: sticky;
+  z-index: var(--layer-sticky);
+}
+
+/* The corner cells cover both the header and the fixed columns. */
+.table thead .stickyLeft,
+.table thead .stickyRight {
+  z-index: calc(var(--layer-sticky) + 1);
+}
+
+.table .selectCell {
+  left: 0;
+  width: var(--select-width);
+  min-width: var(--select-width);
+  padding: 0 0 0 var(--space-4);
+}
+
+.table .selectCell label {
+  display: flex;
+}
+
+.table .nameCell {
+  left: var(--select-width);
+  width: var(--name-width);
+  min-width: var(--name-width);
+  max-width: var(--name-width);
+  padding-left: var(--space-4);
+  border-right: 1px solid var(--border-default);
+}
+
+.table tbody .nameCell {
+  font-weight: 500;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table .stickyRight {
+  right: 0;
+  width: 3rem;
+  padding: 0 var(--space-1);
+  border-left: 1px solid var(--border-default);
+  text-align: center;
+}
+
+.table tbody tr:hover > * {
+  background: var(--surface-secondary);
+}
+
+/*
+ * Selected rows mix the accent into a solid color. A transparent background would
+ * let the scrolled columns show through the fixed ones.
+ */
+.table tbody tr[aria-selected='true'] > * {
+  background: color-mix(in srgb, var(--accent-primary) 6%, var(--surface-primary));
+}
+
+.table tbody tr[aria-selected='true'] > :first-child {
+  box-shadow: inset 2px 0 var(--accent-primary);
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+/* The arrow stands before a number title, so titles and values share an edge. */
+.numeric .sortButton {
+  flex-direction: row-reverse;
+}
+
+.sortButton:hover,
+th[aria-sort] .sortButton {
+  color: var(--text-primary);
+}
+
+.sortArrow {
+  color: var(--accent-text);
+}
+
+.sortArrowIdle {
+  opacity: 0;
+}
+
+.sortButton:hover .sortArrowIdle,
+.sortButton:focus-visible .sortArrowIdle {
+  opacity: 0.5;
+}
+
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizeHandle:hover,
+.resizeHandle:focus-visible {
+  border-right: 2px solid var(--accent-primary);
+  outline: none;
+}
+
+@media (max-width: 639px) {
+  .table .nameCell {
+    width: 10rem;
+    min-width: 10rem;
+    max-width: 10rem;
+  }
+
+  .resizeHandle {
+    display: none;
+  }
+}
