@@ -1,0 +1,97 @@
+# UNDERCORE
+
+Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
+
+**Текущее состояние:** готова Phase 1, фундамент. Работают сервер, React-приложение, подключение к PostgreSQL и страница состояния системы. Кампаний, входа и отчётов пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+
+## Технологии
+
+| Часть       | Что используется                                           |
+| ----------- | ---------------------------------------------------------- |
+| Frontend    | React 19, Vite 8, React Router 8, CSS Modules, Lucide      |
+| Backend     | Node.js, Express 5, Zod, Helmet                            |
+| База данных | PostgreSQL 16, драйвер `pg`, SQL без ORM                   |
+| Качество    | Vitest, Supertest, React Testing Library, ESLint, Prettier |
+
+## Запуск на Windows 11 (PowerShell)
+
+### 1. Проверьте инструменты
+
+```powershell
+node -v
+npm -v
+git --version
+```
+
+Нужен Node.js **22.22.2 или новее**, рекомендуется 24 LTS с [nodejs.org](https://nodejs.org). Версии 23 и 25 не подходят для запуска тестов.
+
+Если PowerShell отвечает, что выполнение сценариев отключено, разрешите локальные сценарии для своей учётной записи:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+### 2. Установите зависимости и создайте `.env`
+
+Команды выполняются в корне проекта, там, где лежит `docker-compose.yml`.
+
+```powershell
+npm install
+Copy-Item .env.example .env
+```
+
+### 3. Запустите PostgreSQL одним из двух способов
+
+**Способ А: Docker Desktop.** Обе базы, основная и тестовая, создадутся сами.
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+**Способ Б: PostgreSQL, установленный в Windows.** Замените `16` на свою версию. Команды спросят пароль пользователя `postgres`, который вы задали при установке.
+
+```powershell
+$psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
+& $psql -U postgres -c "CREATE ROLE undercore LOGIN PASSWORD 'undercore_dev'"
+& $psql -U postgres -c "CREATE DATABASE undercore_dev OWNER undercore"
+& $psql -U postgres -c "CREATE DATABASE undercore_test OWNER undercore"
+```
+
+Используйте только один способ: оба занимают порт 5432.
+
+### 4. Запустите приложение
+
+```powershell
+npm run dev
+```
+
+Откройте <http://localhost:5173>. Блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
+
+## Команды
+
+| Команда                    | Что делает                                        |
+| -------------------------- | ------------------------------------------------- |
+| `npm run dev`              | Запускает сервер (порт 3000) и клиент (порт 5173) |
+| `npm test`                 | Тесты клиента и сервера, база данных не нужна     |
+| `npm run test:integration` | Тесты с настоящей базой `undercore_test`          |
+| `npm run lint`             | Ищет ошибки в коде                                |
+| `npm run format`           | Форматирует файлы                                 |
+| `npm run build`            | Собирает клиент для production в `client/dist`    |
+
+## Если что-то не работает
+
+| Что видно                               | Причина и решение                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Invalid environment variables`         | Нет файла `.env` или в нём ошибка. Имя переменной указано в сообщении                  |
+| `EADDRINUSE`                            | Порт 3000 занят. Найти процесс: `Get-NetTCPConnection -LocalPort 3000`                 |
+| На странице Database: `Offline`         | PostgreSQL не запущен или неверен `DATABASE_URL`. Причина записана в терминале сервера |
+| В логе `password authentication failed` | Пароль в `DATABASE_URL` не совпадает с паролем пользователя `undercore`                |
+| На странице API: `Offline`              | Сервер не запущен. Посмотрите строки `[server]` в терминале                            |
+
+## Документация
+
+- [Архитектура](docs/architecture/overview.md)
+- [Схема базы данных](docs/database/schema.md)
+- [Разбор Phase 1, упражнения и вопросы](docs/learning/phase-01.md)
+- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md)
