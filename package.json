@@ -19,6 +19,11 @@
     "start": "npm run start --workspace server",
     "test": "npm run test --workspaces",
     "test:integration": "npm run test:integration --workspace server",
+    "db:migrate": "npm run db:migrate --workspace server --",
+    "db:status": "npm run db:status --workspace server --",
+    "db:seed": "npm run db:seed --workspace server --",
+    "db:reset": "npm run db:reset --workspace server --",
+    "db:query": "npm run db:query --workspace server --",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
