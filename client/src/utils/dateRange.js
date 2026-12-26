@@ -9,6 +9,19 @@ export const DATE_PRESETS = [
 
 export const DEFAULT_RANGE_FILTERS = { range: 'last30', from: '', to: '' };
 
+const RANGE_STORAGE_KEY = 'undercore.defaultRange';
+
+/** The period that Overview opens with. The user chooses it in Settings. */
+export function readDefaultRange() {
+  const saved = localStorage.getItem(RANGE_STORAGE_KEY);
+  const isKnown = DATE_PRESETS.some((preset) => preset.value === saved);
+  return isKnown ? saved : DEFAULT_RANGE_FILTERS.range;
+}
+
+export function saveDefaultRange(range) {
+  localStorage.setItem(RANGE_STORAGE_KEY, range);
+}
+
 export function getFirstAvailableDay(today = getToday()) {
   return addDays(today, 1 - HISTORY_DAYS);
 }

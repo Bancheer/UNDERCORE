@@ -18,17 +18,20 @@ import {
   getDashboardSummary,
   getSourceDistribution,
 } from '../../services/dashboardService.js';
-import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
+import {
+  DEFAULT_RANGE_FILTERS,
+  readDefaultRange,
+  resolveDateRange,
+} from '../../utils/dateRange.js';
 import { getToday } from '../../utils/dates.js';
-import { formatDateRange } from '../../utils/format.js';
+import { formatDateRange, formatInteger } from '../../utils/format.js';
 import { exportCampaigns } from '../campaigns/exportCampaigns.js';
 import { CampaignPanel } from './CampaignPanel.jsx';
-import { KpiGrid } from './KpiGrid.jsx';
+import { KpiGrid } from '../shared/KpiGrid.jsx';
 import styles from './OverviewPage.module.css';
 import { SourcePanel } from './SourcePanel.jsx';
 
 const EMPTY_FILTERS = { sourceId: '', country: '', userId: '' };
-const DEFAULT_FILTERS = { ...EMPTY_FILTERS, ...DEFAULT_RANGE_FILTERS };
 
 function getComparisonText(summary, range) {
   if (!summary) {
@@ -44,7 +47,11 @@ function getComparisonText(summary, range) {
 }
 
 export function OverviewPage() {
-  const [filters, setFilters] = useQueryFilters(DEFAULT_FILTERS);
+  const [filters, setFilters] = useQueryFilters({
+    ...EMPTY_FILTERS,
+    ...DEFAULT_RANGE_FILTERS,
+    range: readDefaultRange(),
+  });
   const notify = useNotify();
 
   const { sourceId, country, userId } = filters;
@@ -142,7 +149,15 @@ export function OverviewPage() {
               <LoadError error={summary.error} />
             </div>
           ) : (
-            <KpiGrid summary={summary.data} days={chart.data} />
+            <KpiGrid
+              summary={summary.data}
+              days={chart.data}
+              lastMetric={{
+                label: 'Active campaigns',
+                value: summary.data && formatInteger(summary.data.activeCampaigns),
+                note: 'Right now',
+              }}
+            />
           )}
           <p className={styles.comparison}>
             {summary.error ? '—' : getComparisonText(summary.data, range)}

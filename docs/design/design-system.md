@@ -2,7 +2,7 @@
 
 Дизайн-система это набор общих правил и готовых деталей, из которых собираются все страницы. Новая страница не придумывает свои цвета и кнопки, а берёт готовые.
 
-**Состояние:** первая итерация. Собраны Login, Overview и Campaigns. На остальные страницы система распространится после вашего утверждения.
+**Состояние:** направление утверждено. Из этих деталей собраны все страницы приложения.
 
 ## Три уровня
 
@@ -26,13 +26,13 @@
 
 ## Компоненты
 
-| Группа     | Компоненты                                                                                                                 |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Каркас     | `AppShell`, `Sidebar`, `Topbar`, `UserMenu`, `NotificationsMenu` (папка `layouts/`), `PageHeader`, `Panel`                 |
-| Управление | `Button`, `IconButton`, `Input`, `Select`, `Checkbox`, `SearchInput`, `DateRangePicker`, `FilterBar`, `Tabs`, `Pagination` |
-| Слои       | `Dropdown`, `Menu`, `Modal`, `ConfirmModal`, `Tooltip`, `Notification`                                                     |
-| Данные     | `DataTable`, `MetricPanel`, `ChartPanel`, `Sparkline`, `RoiBar`, `SignedValue`, `StatusIndicator`                          |
-| Состояния  | `EmptyState`, `LoadError`, `SkeletonLoader`                                                                                |
+| Группа     | Компоненты                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Каркас     | `AppShell`, `Sidebar`, `Topbar`, `UserMenu`, `NotificationsMenu` (папка `layouts/`), `PageHeader`, `Panel`, `PanelGrid`                                                          |
+| Управление | `Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Checkbox`, `SearchInput`, `DebouncedSearch`, `DateRangePicker`, `FilterBar`, `Tabs`, `Pagination`                        |
+| Слои       | `Dropdown`, `Menu`, `Modal`, `FormModal`, `ConfirmModal`, `Tooltip`, `Notification`                                                                                              |
+| Данные     | `DataTable`, `MetricPanel`, `ChartPanel`, `TrendChart`, `ProfitBars`, `Sparkline`, `RoiBar`, `SignedValue`, `StatusIndicator`, `DetailList`, `ActivityList`, `NotificationValue` |
+| Состояния  | `EmptyState`, `LoadError`, `SkeletonLoader`                                                                                                                                      |
 
 Там, где браузер уже умеет нужное, используется он: `<dialog>` для окон, `<select>` для списков, `<input type="date">` для дат. Поэтому клавиатура и телефоны работают без нашего кода. В старых браузерах раскрытый список `Select` выглядит как системный, но работает так же.
 
@@ -41,7 +41,7 @@
 | Ширина          | Что меняется                                                              |
 | --------------- | ------------------------------------------------------------------------- |
 | от 1024 px      | Меню закреплено слева и сворачивается до иконок                           |
-| до 1199 px      | Панели Overview встают друг под друга                                     |
+| до 1199 px      | Панели встают друг под друга                                              |
 | до 1023 px      | Меню скрыто и выезжает поверх страницы                                    |
 | до 639 px       | Фильтры в две колонки, таблица прокручивается вбок, имя кампании на месте |
 | сенсорный экран | Кнопки и строки становятся выше: 44 px                                    |
@@ -53,6 +53,8 @@
 - `/?demo=loading` показывает загрузку
 - `/campaigns?demo=error` показывает ошибку
 - `/campaigns?demo=empty` показывает пустой список
+
+Так же проверяются Analytics, Reports, Traffic Sources, Team, Notifications и Activity Logs. У Integrations и Settings пустого состояния нет.
 
 ## Проверка контраста
 

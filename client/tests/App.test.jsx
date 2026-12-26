@@ -106,11 +106,44 @@ describe('Application frame', () => {
     await screen.findByText('Online');
   });
 
-  it('says honestly that a planned page is not built', async () => {
-    renderWithProviders(<App />, '/reports');
+  it.each([
+    ['/campaigns/467', 'Coding Bootcamp / CA / Broad'],
+    ['/analytics', 'Analytics'],
+    ['/reports', 'Reports'],
+    ['/traffic-sources', 'Traffic Sources'],
+    ['/integrations', 'Integrations'],
+    ['/team', 'Team'],
+    ['/notifications', 'Notifications'],
+    ['/activity-logs', 'Activity Logs'],
+    ['/settings', 'Settings'],
+  ])('opens %s', async (path, title) => {
+    renderWithProviders(<App />, path);
 
-    expect(screen.getByText('Reports is planned for phase 5')).toBeInTheDocument();
-    await screen.findByText('Online');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: title }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Online')).toBeInTheDocument();
+  });
+
+  it('changes the grouping of a report without mixing old and new rows', async () => {
+    renderWithProviders(<App />, '/reports');
+    await screen.findByRole('rowheader', { name: 'TikTok Ads' });
+
+    fireEvent.change(screen.getByLabelText('Group by'), { target: { value: 'month' } });
+
+    expect(
+      screen.queryByText('TikTok Ads', { selector: 'th *' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Report by month/ }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('rowheader', { name: 'Total' })).toBeInTheDocument();
+  });
+
+  it('explains that a campaign does not exist', async () => {
+    renderWithProviders(<App />, '/campaigns/1');
+
+    expect(await screen.findByText('This campaign does not exist')).toBeInTheDocument();
   });
 });
 

@@ -34,8 +34,11 @@ const SECONDARY = [
   { key: 'cpc', label: 'CPC', format: formatMoney, betterWhen: 'down' },
 ];
 
-/** summary and days are null while they are loading. */
-export function KpiGrid({ summary, days }) {
+/**
+ * summary and days are null while they are loading.
+ * lastMetric: { label, value, note } for the last cell, every page has its own.
+ */
+export function KpiGrid({ summary, days, lastMetric }) {
   function renderMetric({ key, format, ...metric }, isPrimary) {
     return (
       <MetricPanel
@@ -56,11 +59,7 @@ export function KpiGrid({ summary, days }) {
       </dl>
       <dl className={styles.secondary}>
         {SECONDARY.map((metric) => renderMetric(metric, false))}
-        <MetricPanel
-          label="Active campaigns"
-          value={summary && formatInteger(summary.activeCampaigns)}
-          note="Right now"
-        />
+        <MetricPanel {...lastMetric} />
       </dl>
     </div>
   );

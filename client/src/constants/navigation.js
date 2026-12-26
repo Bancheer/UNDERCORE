@@ -11,7 +11,6 @@ import {
   Users,
 } from 'lucide-react';
 
-/** plannedPhase: the page is not built yet, see ROADMAP.md. */
 export const NAVIGATION = [
   {
     title: 'Workspace',
@@ -23,14 +22,12 @@ export const NAVIGATION = [
         label: 'Analytics',
         path: '/analytics',
         icon: BarChart3,
-        plannedPhase: 5,
       },
       {
         number: '04',
         label: 'Reports',
         path: '/reports',
         icon: FileText,
-        plannedPhase: 5,
       },
     ],
   },
@@ -42,22 +39,19 @@ export const NAVIGATION = [
         label: 'Traffic Sources',
         path: '/traffic-sources',
         icon: Share2,
-        plannedPhase: 5,
       },
       {
         number: '06',
         label: 'Integrations',
         path: '/integrations',
         icon: Plug,
-        plannedPhase: 6,
       },
-      { number: '07', label: 'Team', path: '/team', icon: Users, plannedPhase: 8 },
+      { number: '07', label: 'Team', path: '/team', icon: Users },
       {
         number: '08',
         label: 'Notifications',
         path: '/notifications',
         icon: Bell,
-        plannedPhase: 7,
       },
     ],
   },
@@ -69,14 +63,12 @@ export const NAVIGATION = [
         label: 'Activity Logs',
         path: '/activity-logs',
         icon: Activity,
-        plannedPhase: 8,
       },
       {
         number: '10',
         label: 'Settings',
         path: '/settings',
         icon: Settings,
-        plannedPhase: 8,
       },
     ],
   },

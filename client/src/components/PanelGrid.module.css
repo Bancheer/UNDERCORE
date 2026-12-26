@@ -1,0 +1,21 @@
+/* The 1px gaps show the background, which draws the borders between the panels. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border-default);
+  background: var(--border-default);
+}
+
+.cell {
+  display: grid;
+  grid-column: span var(--span);
+  min-width: 0;
+  background: var(--surface-primary);
+}
+
+@media (max-width: 1199px) {
+  .cell {
+    grid-column: 1 / -1;
+  }
+}

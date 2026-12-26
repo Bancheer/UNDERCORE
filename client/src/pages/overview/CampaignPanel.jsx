@@ -10,7 +10,7 @@ import { HIGH_PERFORMANCE_ROI } from '../../constants/campaigns.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { listCampaigns } from '../../services/campaignService.js';
 import { OVERVIEW_COLUMNS } from '../campaigns/campaignColumns.jsx';
-import { DebouncedSearch } from '../campaigns/DebouncedSearch.jsx';
+import { DebouncedSearch } from '../../components/DebouncedSearch.jsx';
 import styles from './CampaignPanel.module.css';
 
 const PAGE_SIZE = 10;

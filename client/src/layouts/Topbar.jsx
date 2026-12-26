@@ -18,6 +18,9 @@ function getBreadcrumbs(pathname) {
       return [group.title, item.label];
     }
   }
+  if (pathname.startsWith('/campaigns/')) {
+    return ['Campaigns', 'Details'];
+  }
   return pathname === '/system' ? ['System', 'Status'] : ['Workspace', 'Not found'];
 }
 

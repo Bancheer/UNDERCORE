@@ -116,6 +116,15 @@ export function formatDateRange({ from, to }) {
   return `${sameYear ? formatShortDate(from) : formatDate(from)} – ${formatDate(to)}`;
 }
 
+/** "Dec 25, 14:32 UTC" for a full moment of time such as "2026-12-25T14:32:08Z" */
+export function formatDateTime(isoTime) {
+  return formatOrDash(
+    isoTime,
+    (time) =>
+      `${formatShortDate(time)}, ${new Date(time).toISOString().slice(11, 16)} UTC`,
+  );
+}
+
 /** "CMP-00482" */
 export function formatCampaignId(id) {
   return `CMP-${String(id).padStart(5, '0')}`;

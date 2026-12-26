@@ -208,7 +208,7 @@ function ChartTooltip({ active, payload, isVisible }) {
 
   return (
     <div className={styles.tooltip}>
-      <p className="tech-label">{formatDate(day.date)}</p>
+      <p className="tech-label">{day.name ?? formatDate(day.date)}</p>
       {SERIES.filter((series) => isVisible(series.key)).map((series) => (
         <p key={series.key} className={styles.tooltipRow}>
           <span className={`${styles.swatch} ${styles[series.key]}`} aria-hidden="true" />
@@ -242,7 +242,7 @@ function DailyTable({ days }) {
         <tbody>
           {days.toReversed().map((day) => (
             <tr key={day.date}>
-              <th scope="row">{formatDate(day.date)}</th>
+              <th scope="row">{day.name ?? formatDate(day.date)}</th>
               {SERIES.map((series) => (
                 <td key={series.key}>{series.format(day[series.key])}</td>
               ))}

@@ -1,6 +1,5 @@
 .scroller {
   overflow: auto;
-  max-height: var(--table-max-height, none);
 }
 
 .scroller:focus-visible {
@@ -97,6 +96,33 @@
 
 .table tbody .nameCell {
   font-weight: 500;
+}
+
+.table tfoot th,
+.table tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--layer-sticky);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 0;
+  background: var(--background-tertiary);
+  font-weight: 500;
+}
+
+.table tfoot .nameCell {
+  z-index: calc(var(--layer-sticky) + 1);
+}
+
+.table td a,
+.name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.table td a:hover,
+.name a:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 
 .name {

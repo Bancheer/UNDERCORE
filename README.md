@@ -2,7 +2,7 @@
 
 Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
 
-**Текущее состояние:** готовы фундамент (Phase 1) и первая итерация дизайна. Экраны Login, Overview и Campaigns работают на демо-данных в браузере. Настоящего входа, таблиц в базе и API кампаний пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+**Текущее состояние:** готовы фундамент (Phase 1) и интерфейс всех страниц. Они работают на демо-данных в браузере. Настоящего входа, таблиц в базе и API кампаний пока нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
 
 ## Технологии
 
@@ -95,5 +95,5 @@ npm run dev
 - [Дизайн-система](docs/design/design-system.md)
 - [Схема базы данных](docs/database/schema.md)
 - [Разбор Phase 1, упражнения и вопросы](docs/learning/phase-01.md)
-- [Разбор первой итерации дизайна](docs/learning/design-iteration-01.md)
+- Разбор дизайна: [первая итерация](docs/learning/design-iteration-01.md), [остальные страницы](docs/learning/design-iteration-02.md)
 - Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md)

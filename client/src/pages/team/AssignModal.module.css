@@ -1,0 +1,22 @@
+.list {
+  height: 18rem;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-size-small);
+}
+
+.owner {
+  flex: none;
+  color: var(--text-secondary);
+}

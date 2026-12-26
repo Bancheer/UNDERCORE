@@ -1,0 +1,7 @@
+.columns {
+  display: grid;
+  gap: var(--space-3);
+  max-height: 24rem;
+  padding: var(--space-4);
+  overflow-y: auto;
+}

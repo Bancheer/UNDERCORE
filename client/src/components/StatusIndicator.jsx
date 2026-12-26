@@ -10,6 +10,11 @@ const LABELS = {
   paused: 'Paused',
   draft: 'Draft',
   archived: 'Archived',
+  connected: 'Connected',
+  notConfigured: 'Not configured',
+  success: 'Success',
+  failed: 'Failed',
+  inactive: 'Inactive',
 };
 
 /** A square marker with a text label, so the state never depends on color alone. */

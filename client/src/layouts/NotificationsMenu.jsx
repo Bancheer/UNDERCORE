@@ -1,14 +1,19 @@
 import { Link } from 'react-router';
 import { Dropdown } from '../components/Dropdown.jsx';
 import { IconButton } from '../components/IconButton.jsx';
+import { NotificationValue } from '../components/NotificationValue.jsx';
 import { useRequest } from '../hooks/useRequest.js';
-import { listNotifications } from '../services/dashboardService.js';
-import { formatCampaignId, formatDate, formatSignedMoney } from '../utils/format.js';
+import { listNotifications } from '../services/adminService.js';
+import { formatDateTime } from '../utils/format.js';
 import styles from './NotificationsMenu.module.css';
 
+/** The newest unread notifications. The full list is on its own page. */
 export function NotificationsMenu({ icon }) {
-  const { data: notifications, error } = useRequest(listNotifications);
-  const count = notifications?.length ?? 0;
+  const { data: result, error } = useRequest(listNotifications, {
+    state: 'unread',
+    limit: 5,
+  });
+  const count = result?.meta.unread ?? 0;
 
   return (
     <Dropdown
@@ -23,27 +28,32 @@ export function NotificationsMenu({ icon }) {
     >
       {(close) => (
         <div className={styles.panel}>
-          <h2 className={styles.title}>Notifications</h2>
+          <div className={styles.header}>
+            <h2>Unread: {count}</h2>
+            <Link to="/notifications" onClick={close}>
+              All notifications
+            </Link>
+          </div>
           {error && <p className={styles.empty}>Notifications were not loaded.</p>}
           {!error && count === 0 && (
-            <p className={styles.empty}>No active campaign lost money yesterday.</p>
+            <p className={styles.empty}>Nothing needs attention.</p>
           )}
           <ul>
-            {notifications?.map((item) => (
+            {result?.data.map((item) => (
               <li key={item.id}>
                 <Link
                   className={styles.item}
-                  to={`/campaigns?search=${formatCampaignId(item.campaignId)}`}
+                  to={item.campaignId ? `/campaigns/${item.campaignId}` : '/integrations'}
                   onClick={close}
                 >
                   <span className={styles.row}>
                     <span>{item.title}</span>
-                    <span className={styles.profit}>
-                      {formatSignedMoney(item.profit)}
+                    <span className={styles.value}>
+                      <NotificationValue item={item} />
                     </span>
                   </span>
-                  <span className={styles.campaign}>{item.campaignName}</span>
-                  <span className="tech-label">{formatDate(item.date)}</span>
+                  <span className={styles.campaign}>{item.text}</span>
+                  <span className="tech-label">{formatDateTime(item.createdAt)}</span>
                 </Link>
               </li>
             ))}

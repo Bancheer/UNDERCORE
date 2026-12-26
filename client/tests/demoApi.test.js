@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as api from '../src/mocks/demoApi.js';
+import { resetDemoData } from '../src/mocks/demoStore.js';
 import { getPresetRange } from '../src/utils/dates.js';
 
 const range = getPresetRange('last30');
 const sumCents = (rows, key) =>
   rows.reduce((total, row) => total + Math.round(Number(row[key]) * 100), 0);
 
-beforeEach(() => api.resetDemoData());
+beforeEach(() => resetDemoData());
 
 describe('demo API', () => {
   it('gives the same totals in the indicators, chart, sources and table', async () => {
@@ -25,7 +26,7 @@ describe('demo API', () => {
 
   it('is reproducible', async () => {
     const first = await api.listCampaigns({ ...range, limit: null });
-    api.resetDemoData();
+    resetDemoData();
     expect(await api.listCampaigns({ ...range, limit: null })).toEqual(first);
   });
 

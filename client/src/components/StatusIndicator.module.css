@@ -18,11 +18,14 @@
 }
 
 .online,
-.active {
+.active,
+.connected,
+.success {
   color: var(--positive);
 }
 
-.offline {
+.offline,
+.failed {
   color: var(--negative);
 }
 
@@ -31,7 +34,9 @@
   color: var(--warning);
 }
 
-.archived {
+.archived,
+.inactive,
+.notConfigured {
   color: var(--text-muted);
 }
 
@@ -41,6 +46,9 @@
  */
 .online .marker,
 .active .marker,
+.connected .marker,
+.success .marker,
+.failed .marker,
 .offline .marker {
   background: currentColor;
 }

@@ -3,5 +3,5 @@ export {
   getDashboardChart,
   getDashboardSummary,
   getSourceDistribution,
-  listNotifications,
 } from '../mocks/demoApi.js';
+export { getReport, getTrend } from '../mocks/demoReportApi.js';
