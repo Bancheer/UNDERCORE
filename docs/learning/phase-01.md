@@ -10,7 +10,7 @@
 
 1. Браузер загружает `client/index.html`. В нём пустой `<div id="root">` и ссылка на `main.jsx`.
 2. `client/src/main.jsx` запускает React внутри этого `div`.
-3. `client/src/App.jsx` смотрит на адрес `/` и выбирает `SystemStatusPage`.
+3. `client/src/App.jsx` смотрит на адрес `/system` и выбирает `SystemStatusPage`. В Phase 1 эта страница открывалась по адресу `/`, теперь там Overview.
 4. Страница вызывает `useSystemStatus()`. Пока ответа нет, видно `Checking`.
 5. `systemService.js` отправляет два запроса сразу: `/api/v1/health` и `/api/v1/ready`.
 6. Vite получает запросы на порту 5173 и пересылает их в Express на порт 3000.
