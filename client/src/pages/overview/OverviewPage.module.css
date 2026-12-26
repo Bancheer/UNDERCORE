@@ -1,0 +1,79 @@
+/*
+ * One instrument divided into modules: 12 columns, 1px gaps instead of borders.
+ * The marks in the corners are drawn on top of the frame.
+ */
+.workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border-default);
+  background: var(--border-default);
+}
+
+.workspace::before,
+.workspace::after {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--text-muted), var(--text-muted)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--text-muted), var(--text-muted)) 0 50% / 100% 1px no-repeat;
+  content: '';
+}
+
+.workspace::before {
+  top: -6px;
+  left: -6px;
+}
+
+.workspace::after {
+  top: -6px;
+  right: -6px;
+}
+
+.wide,
+.filters {
+  display: grid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.surface,
+.filters {
+  background: var(--surface-primary);
+}
+
+.filters > div {
+  border-bottom: 0;
+}
+
+.comparison {
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border-default);
+  background: var(--background-tertiary);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+}
+
+.chart,
+.sources {
+  display: grid;
+  min-width: 0;
+}
+
+.chart {
+  grid-column: span 8;
+}
+
+.sources {
+  grid-column: span 4;
+}
+
+@media (max-width: 1199px) {
+  .chart,
+  .sources {
+    grid-column: 1 / -1;
+  }
+}

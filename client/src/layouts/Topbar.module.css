@@ -1,0 +1,88 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--background-secondary);
+}
+
+.breadcrumbs {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.breadcrumbs strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.search {
+  flex: 0 1 20rem;
+  margin-left: auto;
+}
+
+.facts {
+  display: flex;
+  gap: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts .demo {
+  color: var(--warning);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+}
+
+.user {
+  margin-left: var(--space-1);
+}
+
+@media (max-width: 1279px) {
+  .updated {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+
+  /* The Campaigns page has its own search field. */
+  .search,
+  .section,
+  .user {
+    display: none;
+  }
+
+  .facts {
+    margin-left: auto;
+  }
+}
