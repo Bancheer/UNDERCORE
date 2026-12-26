@@ -1,0 +1,33 @@
+/* Light theme: the same token names with different values. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --background-primary: #f3f3f1;
+  --background-secondary: #eeeeec;
+  --background-tertiary: #e9e9e7;
+
+  --surface-primary: #fafaf9;
+  --surface-secondary: #f3f3f1;
+  --surface-hover: #ececea;
+  --surface-active: #e3e3e1;
+
+  --border-subtle: #e4e5e7;
+  --border-default: #d8d9dc;
+  --border-strong: #b4b6bc;
+
+  --text-primary: #151619;
+  --text-secondary: #60636b;
+  --text-muted: #666972;
+  --text-disabled: #a3a6ad;
+
+  --accent-text: #b83700;
+
+  /* Darker than in the dark theme to keep WCAG AA contrast on light surfaces */
+  --positive: #00734a;
+  --negative: #c4261d;
+  --warning: #875400;
+  --information: #2f5bc4;
+  --positive-subtle: rgba(0, 115, 74, 0.08);
+  --negative-subtle: rgba(196, 38, 29, 0.08);
+  --warning-subtle: rgba(135, 84, 0, 0.08);
+}

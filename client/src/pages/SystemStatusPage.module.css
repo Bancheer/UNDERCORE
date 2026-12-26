@@ -1,0 +1,71 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+/* The 1px gap shows the background color, which draws borders shared by the cells. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  border: 1px solid var(--border-default);
+  background: var(--border-default);
+}
+
+.cell {
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  background: var(--surface-primary);
+}
+
+.label {
+  margin-bottom: var(--space-4);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.value {
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: var(--text-size-metric);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.problem {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--negative);
+  background: var(--negative-subtle);
+}
+
+.checkedAt {
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-label);
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cell {
+    padding: var(--space-4);
+  }
+}

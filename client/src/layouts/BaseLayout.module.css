@@ -1,0 +1,29 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--topbar-height);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--background-secondary);
+}
+
+.brand {
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: var(--text-size-brand);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.content {
+  padding: var(--space-6);
+}
+
+@media (max-width: 639px) {
+  .topbar,
+  .content {
+    padding-inline: var(--space-4);
+  }
+}

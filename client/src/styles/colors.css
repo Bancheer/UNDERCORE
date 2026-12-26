@@ -1,0 +1,45 @@
+/* Dark theme: the primary identity. Light values are in themes.css. */
+:root {
+  color-scheme: dark;
+
+  /* Backgrounds */
+  --background-primary: #0d0e10;
+  --background-secondary: #121316;
+  --background-tertiary: #15171b;
+
+  /* Surfaces */
+  --surface-primary: #181a1f;
+  --surface-secondary: #1d2026;
+  --surface-hover: #23262d;
+  --surface-active: #292d35;
+
+  /* Borders */
+  --border-subtle: #22252b;
+  --border-default: #2a2d34;
+  --border-strong: #3a3e47;
+
+  /* Text */
+  --text-primary: #f2f3f5;
+  --text-secondary: #a0a5af;
+  --text-muted: #858b96;
+  --text-disabled: #555b66;
+
+  /* Brand */
+  --accent-primary: #ff4d00;
+  --accent-hover: #ff6426;
+  --accent-pressed: #e64500;
+  --accent-subtle: rgba(255, 77, 0, 0.1);
+  /* Orange text needs its own token: #ff4d00 is too pale on a light background */
+  --accent-text: #ff4d00;
+  /* Text placed on top of a solid orange surface */
+  --on-accent: #0d0e10;
+
+  /* Financial and semantic indicators */
+  --positive: #00c875;
+  --negative: #ff3b30;
+  --warning: #ffb547;
+  --information: #729dff;
+  --positive-subtle: rgba(0, 200, 117, 0.08);
+  --negative-subtle: rgba(255, 59, 48, 0.08);
+  --warning-subtle: rgba(255, 181, 71, 0.08);
+}

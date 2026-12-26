@@ -1,0 +1,234 @@
+# Схема базы данных
+
+**Состояние: проект.** Таблицы появятся в Phase 2 вместе с миграциями. Миграция это SQL-файл, который меняет структуру базы. Имена и правила могут уточниться при реализации.
+
+## Связи таблиц
+
+`PK` это первичный ключ, уникальный номер строки. `FK` это внешний ключ, ссылка на строку другой таблицы. `UK` означает, что значения не повторяются.
+
+```mermaid
+erDiagram
+  users ||--o{ campaigns : "assigned to"
+  traffic_sources ||--o{ campaigns : "groups"
+  integrations |o--o{ campaigns : "imports"
+  campaigns ||--o{ campaign_statistics : "has daily"
+  campaigns ||--o{ campaign_notes : "has"
+  users ||--o{ campaign_notes : "writes"
+  integrations ||--o{ synchronization_logs : "records"
+  users |o--o{ synchronization_logs : "starts"
+  users ||--o{ notifications : "receives"
+  campaigns |o--o{ notifications : "about"
+  users ||--|| notification_settings : "configures"
+  users ||--|| user_preferences : "prefers"
+  users |o--o{ activity_logs : "performs"
+
+  users {
+    bigint id PK
+    text email UK
+    text password_hash
+    text full_name
+    text role
+    boolean is_active
+    integer token_version
+    timestamptz last_login_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  traffic_sources {
+    bigint id PK
+    text name UK
+    timestamptz archived_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  campaigns {
+    bigint id PK
+    text name
+    text status
+    bigint traffic_source_id FK
+    bigint assigned_user_id FK
+    char(2) country_code
+    text vertical
+    numeric daily_budget
+    bigint integration_id FK
+    text external_id
+    timestamptz archived_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  campaign_statistics {
+    bigint id PK
+    bigint campaign_id FK
+    date date
+    bigint impressions
+    bigint clicks
+    bigint conversions
+    numeric spend
+    numeric revenue
+    text data_source
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  campaign_notes {
+    bigint id PK
+    bigint campaign_id FK
+    bigint author_id FK
+    text body
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  integrations {
+    bigint id PK
+    text provider UK
+    boolean is_enabled
+    text connection_status
+    integer sync_interval_minutes
+    jsonb config
+    timestamptz last_checked_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  synchronization_logs {
+    bigint id PK
+    bigint integration_id FK
+    bigint triggered_by_user_id FK
+    text trigger_type
+    text status
+    integer records_processed
+    text error_code
+    text error_message
+    timestamptz started_at
+    timestamptz finished_at
+  }
+  notifications {
+    bigint id PK
+    bigint user_id FK
+    bigint campaign_id FK
+    text type
+    text title
+    text message
+    text dedupe_key
+    timestamptz read_at
+    timestamptz created_at
+  }
+  notification_settings {
+    bigint user_id PK
+    boolean negative_profit_enabled
+    boolean budget_exceeded_enabled
+    boolean low_roi_enabled
+    boolean sync_result_enabled
+    numeric min_roi_percent
+    timestamptz updated_at
+  }
+  user_preferences {
+    bigint user_id PK
+    text theme
+    text timezone
+    text default_date_range
+    timestamptz updated_at
+  }
+  activity_logs {
+    bigint id PK
+    bigint user_id FK
+    text action
+    text entity_type
+    bigint entity_id
+    jsonb details
+    timestamptz created_at
+  }
+```
+
+Все 11 таблиц взяты из требований. Служебная таблица `schema_migrations` запомнит, какие миграции уже выполнены.
+
+В `notification_settings` и `user_preferences` первичный ключ `user_id` одновременно ссылается на `users`. Так у пользователя не может быть двух строк настроек.
+
+## Выбор типов
+
+| Тип                                   | Где                        | Почему                                                                      |
+| ------------------------------------- | -------------------------- | --------------------------------------------------------------------------- |
+| `BIGINT GENERATED ALWAYS AS IDENTITY` | `id`                       | База сама выдаёт номер                                                      |
+| `NUMERIC(14, 2)`                      | `daily_budget`             | Точные деньги                                                               |
+| `NUMERIC(14, 4)`                      | `spend`, `revenue`         | Рекламные системы отдают доли цента, округление каждой строки исказит сумму |
+| `TIMESTAMPTZ`                         | события                    | Хранит точный момент времени, показываем в UTC                              |
+| `DATE`                                | `campaign_statistics.date` | Отчётный день в UTC, без времени                                            |
+| `TEXT` и `CHECK`                      | статусы, роли              | Новое значение добавить проще, чем в тип `ENUM`                             |
+| `JSONB`                               | `config`, `details`        | Набор полей зависит от провайдера или действия                              |
+
+Секреты интеграций в базу не попадают. Они хранятся в переменных окружения, а `config` содержит только открытые настройки.
+
+## Правила, которые защищает база
+
+**Одна строка статистики на кампанию в день.** `UNIQUE (campaign_id, date)`. Повторная синхронизация обновит строку, а не создаст вторую.
+
+**Ручные данные важнее импортированных.** Поле `data_source` принимает значения `manual`, `mock` или `binom`. Импорт выполняет UPSERT, то есть вставку, которая при совпадении ключа превращается в обновление:
+
+```sql
+INSERT INTO campaign_statistics
+  (campaign_id, date, impressions, clicks, conversions, spend, revenue, data_source)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (campaign_id, date) DO UPDATE
+SET impressions = EXCLUDED.impressions,
+    clicks      = EXCLUDED.clicks,
+    conversions = EXCLUDED.conversions,
+    spend       = EXCLUDED.spend,
+    revenue     = EXCLUDED.revenue,
+    data_source = EXCLUDED.data_source,
+    updated_at  = now()
+WHERE campaign_statistics.data_source <> 'manual';
+```
+
+`EXCLUDED` это строка, которую пытались вставить. Последнее условие не даёт импорту затереть ручную запись. Когда человек вносит данные за день, где уже есть импорт, строка становится `manual`. Двойного учёта нет, потому что строка всегда одна.
+
+**Только одна синхронизация одновременно.** Частичный уникальный индекс действует только на строки, подходящие под условие:
+
+```sql
+CREATE UNIQUE INDEX one_running_sync_per_integration
+ON synchronization_logs (integration_id)
+WHERE status = 'running';
+```
+
+Если сервер упадёт посреди синхронизации, строка останется в статусе `running`. Поэтому перед запуском слишком старые записи `running` будут помечаться как `failed`.
+
+**Уведомления не повторяются.** `UNIQUE (user_id, dedupe_key)`. Ключ строится из типа, кампании и дня, например `negative_profit:42:2026-01-15`.
+
+**Кампания импортируется один раз.** `UNIQUE (integration_id, external_id)`.
+
+**Архив согласован со статусом.** `CHECK ((status = 'archived') = (archived_at IS NOT NULL))`. Восстановленная кампания получает статус `paused`, чтобы ничего не стало активным случайно.
+
+**Значения допустимы.** `CHECK` запрещает отрицательные показы, клики, конверсии и расходы, неизвестные роли и статусы.
+
+## Удаление
+
+Кампании и источники не удаляются, а помечаются архивными. Это называется мягким удалением: история сохраняется, старые отчёты не меняются. Пользователей можно только деактивировать. Внешние ключи используют `ON DELETE RESTRICT`, поэтому база не даст удалить пользователя с кампаниями.
+
+`notifications`, `synchronization_logs` и `activity_logs` растут постоянно. Срок их хранения будет определён в Phase 7.
+
+## Индексы
+
+Индекс ускоряет поиск, как алфавитный указатель в книге, но занимает место и замедляет запись. Поэтому он нужен только под реальные запросы.
+
+| Индекс                                                    | Какой запрос ускоряет                      |
+| --------------------------------------------------------- | ------------------------------------------ |
+| `campaign_statistics (campaign_id, date)`, уникальный     | История одной кампании                     |
+| `campaign_statistics (date)`                              | Dashboard за период                        |
+| `campaigns (assigned_user_id, status)`                    | Кампании одного баера                      |
+| `campaigns (traffic_source_id)`                           | Кампании одного источника                  |
+| `notifications (user_id, created_at DESC)`                | Последние уведомления пользователя         |
+| `synchronization_logs (integration_id, started_at DESC)`  | История синхронизаций                      |
+| `activity_logs (entity_type, entity_id, created_at DESC)` | Журнал действий одной кампании             |
+| `users (lower(email))`, уникальный                        | Вход, `A@x.com` и `a@x.com` это один адрес |
+
+## Как будут считаться показатели
+
+```sql
+SELECT
+  SUM(spend)                                                AS spend,
+  SUM(revenue)                                              AS revenue,
+  SUM(revenue) - SUM(spend)                                 AS profit,
+  (SUM(revenue) - SUM(spend)) / NULLIF(SUM(spend), 0) * 100 AS roi,
+  SUM(spend) / NULLIF(SUM(conversions), 0)                  AS cpa
+FROM campaign_statistics
+WHERE date BETWEEN $1 AND $2;
+```
+
+`NULLIF(x, 0)` превращает ноль в `NULL`, а деление на `NULL` даёт `NULL` вместо ошибки. Клиент покажет вместо него длинное тире. Все отношения считаются из сумм, а не из средних.

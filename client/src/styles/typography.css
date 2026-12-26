@@ -1,0 +1,24 @@
+/* Fonts are bundled with the application, so no request goes to a font service. */
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-600.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+
+:root {
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --text-size-label: 0.75rem; /* 12px: technical labels, table headers */
+  --text-size-small: 0.8125rem; /* 13px: buttons, table content */
+  --text-size-body: 0.875rem; /* 14px: interface text */
+  --text-size-section: 1rem; /* 16px: section titles */
+  --text-size-brand: 1.5rem; /* 24px: UNDERCORE wordmark */
+  --text-size-metric: 1.75rem; /* 28px: KPI values */
+  --text-size-page: 2rem; /* 32px: page titles */
+}

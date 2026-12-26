@@ -1,0 +1,25 @@
+# Optional local PostgreSQL. The credentials are for local development only,
+# and the port is published on this computer only (127.0.0.1).
+name: undercore
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: undercore
+      POSTGRES_PASSWORD: undercore_dev
+      POSTGRES_DB: undercore_dev
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Scripts in this folder run once, when the volume is created
+      - ./server/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U undercore -d undercore_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
