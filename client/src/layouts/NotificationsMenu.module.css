@@ -19,9 +19,16 @@
   overflow-y: auto;
 }
 
-.title,
+.header,
 .empty {
   padding: var(--space-3) var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-size-small);
 }
 
 .item {
@@ -47,8 +54,7 @@
   font-weight: 500;
 }
 
-.profit {
-  color: var(--negative);
+.value {
   font-family: var(--font-mono);
 }
 

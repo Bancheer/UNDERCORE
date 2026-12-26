@@ -1,0 +1,15 @@
+.item {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-size-small);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.details {
+  color: var(--text-secondary);
+}

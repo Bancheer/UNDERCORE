@@ -14,6 +14,8 @@ const NAME_WIDTH = { initial: 224, min: 160, max: 520, keyboardStep: 16 };
  *            The first column names the row and stays visible while scrolling.
  * sort:      { key, order }
  * selection: { ids: Set, onChange(ids), getLabel(row) }, optional
+ * totals: a row of sums shown under the table, optional
+ * maxHeight: a CSS value, after it the rows scroll under the header, optional
  * renderActions(row): content of the last fixed column, optional
  */
 export function DataTable({
@@ -23,10 +25,12 @@ export function DataTable({
   sort,
   onSort,
   selection,
+  totals,
   renderActions,
   isLoading,
   skeletonRowCount = 10,
   emptyState,
+  maxHeight,
 }) {
   const [nameWidth, setNameWidth] = useState(NAME_WIDTH.initial);
 
@@ -37,7 +41,13 @@ export function DataTable({
   const [nameColumn, ...dataColumns] = columns;
 
   return (
-    <div className={styles.scroller} tabIndex={0} role="region" aria-label={caption}>
+    <div
+      className={styles.scroller}
+      style={{ maxHeight }}
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+    >
       <table
         className={styles.table}
         style={{ '--name-width': `${nameWidth}px` }}
@@ -114,6 +124,24 @@ export function DataTable({
                 </tr>
               ))}
         </tbody>
+        {totals && rows && (
+          <tfoot>
+            <tr>
+              <th scope="row" className={`${styles.stickyLeft} ${styles.nameCell}`}>
+                Total
+              </th>
+              {dataColumns.map((column) => (
+                <td
+                  key={column.key}
+                  className={column.isNumeric ? styles.numeric : undefined}
+                >
+                  {column.render(totals)}
+                </td>
+              ))}
+              {renderActions && <td className={styles.stickyRight} />}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -166,7 +194,7 @@ function HeaderCell({ column, sort, onSort, className = '', children }) {
         isSorted ? (sort.order === 'asc' ? 'ascending' : 'descending') : undefined
       }
     >
-      {column.isSortable ? (
+      {column.isSortable && onSort ? (
         <button type="button" className={styles.sortButton} onClick={handleSort}>
           {column.label}
           <Arrow

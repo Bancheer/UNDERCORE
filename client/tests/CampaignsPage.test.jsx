@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppProviders } from '../src/context/AppProviders.jsx';
-import { resetDemoData } from '../src/mocks/demoApi.js';
+import { resetDemoData } from '../src/mocks/demoStore.js';
 import { CampaignsPage } from '../src/pages/campaigns/CampaignsPage.jsx';
 
 async function renderPage(path = '/campaigns') {

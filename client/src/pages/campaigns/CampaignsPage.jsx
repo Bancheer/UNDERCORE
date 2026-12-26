@@ -24,6 +24,7 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { Select } from '../../components/Select.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
 import { CAMPAIGN_STATUSES, COUNTRIES, VERTICALS } from '../../constants/campaigns.js';
+import { useAction } from '../../hooks/useAction.js';
 import { useDataRefresh } from '../../hooks/useDataRefresh.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
@@ -37,10 +38,11 @@ import {
   setCampaignStatus,
 } from '../../services/campaignService.js';
 import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
+import { parsePage } from '../../utils/parsePage.js';
 import { CAMPAIGN_COLUMNS } from './campaignColumns.jsx';
 import { CampaignFormModal } from './CampaignFormModal.jsx';
 import styles from './CampaignsPage.module.css';
-import { DebouncedSearch } from './DebouncedSearch.jsx';
+import { DebouncedSearch } from '../../components/DebouncedSearch.jsx';
 import { exportCampaigns } from './exportCampaigns.js';
 
 const PAGE_SIZE = 20;
@@ -68,11 +70,12 @@ export function CampaignsPage() {
   const [modal, setModal] = useState(null);
   const { refresh } = useDataRefresh();
   const notify = useNotify();
+  const runAction = useAction();
 
   const query = {
     ...filters,
     ...resolveDateRange(filters),
-    page: Math.max(1, Number.parseInt(filters.page, 10) || 1),
+    page: parsePage(filters.page),
     limit: PAGE_SIZE,
   };
   const { data: result, error, isLoading } = useRequest(listCampaigns, query);
@@ -88,17 +91,6 @@ export function CampaignsPage() {
 
   function clearFilters() {
     changeFilters(EMPTY_FILTERS);
-  }
-
-  /** Runs a change on the "server", then reloads the data and reports the result. */
-  async function runAction(action, successMessage) {
-    try {
-      await action();
-      notify(successMessage);
-      refresh();
-    } catch (actionError) {
-      notify(actionError.message, 'error');
-    }
   }
 
   function handleSaved(message) {
@@ -268,50 +260,50 @@ export function CampaignsPage() {
         {error ? (
           <LoadError error={error} />
         ) : (
-          <div className={styles.table}>
-            <DataTable
-              caption="Campaigns with statistics for the selected period"
-              columns={CAMPAIGN_COLUMNS}
-              rows={result?.data}
-              isLoading={isLoading}
-              skeletonRowCount={PAGE_SIZE}
-              sort={{ key: filters.sort, order: filters.order }}
-              onSort={({ key, order }) => changeFilters({ sort: key, order })}
-              selection={{
-                ids: selectedIds,
-                onChange: setSelectedIds,
-                getLabel: (campaign) => campaign.name,
-              }}
-              renderActions={(campaign) => (
-                <Menu
-                  label={`Actions for ${campaign.name}`}
-                  items={getRowActions(campaign)}
-                  renderTrigger={(triggerProps) => (
-                    <IconButton
-                      icon={Ellipsis}
-                      label={`Actions: ${campaign.name}`}
-                      {...triggerProps}
-                    />
-                  )}
-                />
-              )}
-              emptyState={
-                <EmptyState
-                  label="0 campaigns"
-                  title="No campaigns match these filters"
-                  action={
-                    hasFilters && (
-                      <Button variant="secondary" onClick={clearFilters}>
-                        Clear filters
-                      </Button>
-                    )
-                  }
-                >
-                  Change the filters or the search text to see campaigns.
-                </EmptyState>
-              }
-            />
-          </div>
+          // Scrolls inside the window, so the header and the pages stay visible.
+          <DataTable
+            maxHeight="max(24rem, calc(100dvh - 20.5rem))"
+            caption="Campaigns with statistics for the selected period"
+            columns={CAMPAIGN_COLUMNS}
+            rows={result?.data}
+            isLoading={isLoading}
+            skeletonRowCount={PAGE_SIZE}
+            sort={{ key: filters.sort, order: filters.order }}
+            onSort={({ key, order }) => changeFilters({ sort: key, order })}
+            selection={{
+              ids: selectedIds,
+              onChange: setSelectedIds,
+              getLabel: (campaign) => campaign.name,
+            }}
+            renderActions={(campaign) => (
+              <Menu
+                label={`Actions for ${campaign.name}`}
+                items={getRowActions(campaign)}
+                renderTrigger={(triggerProps) => (
+                  <IconButton
+                    icon={Ellipsis}
+                    label={`Actions: ${campaign.name}`}
+                    {...triggerProps}
+                  />
+                )}
+              />
+            )}
+            emptyState={
+              <EmptyState
+                label="0 campaigns"
+                title="No campaigns match these filters"
+                action={
+                  hasFilters && (
+                    <Button variant="secondary" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  )
+                }
+              >
+                Change the filters or the search text to see campaigns.
+              </EmptyState>
+            }
+          />
         )}
 
         {result && (

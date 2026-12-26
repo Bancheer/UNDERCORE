@@ -1,0 +1,54 @@
+.list {
+  padding: var(--space-3) var(--space-4);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(4rem, 1fr) 6.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  height: 2rem;
+  font-size: var(--text-size-small);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 16px;
+}
+
+/* The zero line in the middle. */
+.track::after {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--text-muted);
+  content: '';
+}
+
+.bar {
+  position: absolute;
+  top: 5px;
+  height: 6px;
+}
+
+.gain {
+  left: 50%;
+  background: var(--positive);
+}
+
+.loss {
+  right: 50%;
+  background: var(--negative);
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

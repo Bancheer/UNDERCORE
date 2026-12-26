@@ -7,11 +7,6 @@
   border-bottom: 1px solid var(--border-default);
 }
 
-/* The table scrolls inside the window, so its header and pages stay visible. */
-.table {
-  --table-max-height: max(24rem, calc(100dvh - 20.5rem));
-}
-
 .selection {
   display: flex;
   flex-wrap: wrap;

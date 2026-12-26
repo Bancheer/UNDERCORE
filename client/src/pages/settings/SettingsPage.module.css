@@ -1,0 +1,15 @@
+.form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 28rem;
+  padding: var(--space-4);
+}
+
+.form > div {
+  width: 100%;
+}
+
+.error {
+  color: var(--negative);
+}

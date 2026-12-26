@@ -14,3 +14,11 @@ export {
   setCampaignStatus,
   updateCampaign,
 } from '../mocks/demoApi.js';
+export {
+  addNote,
+  addStatistics,
+  getCampaign,
+  getCampaignStatistics,
+  listNotes,
+  updateStatistics,
+} from '../mocks/demoDetailsApi.js';

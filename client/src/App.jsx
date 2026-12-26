@@ -1,22 +1,40 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
-import { NAVIGATION } from './constants/navigation.js';
 import { AppShell } from './layouts/AppShell.jsx';
+import { ActivityPage } from './pages/activity/ActivityPage.jsx';
 import { CampaignsPage } from './pages/campaigns/CampaignsPage.jsx';
+import { IntegrationsPage } from './pages/integrations/IntegrationsPage.jsx';
 import { LoginPage } from './pages/login/LoginPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
-import { PlannedPage } from './pages/PlannedPage.jsx';
+import { NotificationsPage } from './pages/notifications/NotificationsPage.jsx';
+import { SettingsPage } from './pages/settings/SettingsPage.jsx';
+import { SourcesPage } from './pages/sources/SourcesPage.jsx';
 import { SystemStatusPage } from './pages/SystemStatusPage.jsx';
+import { TeamPage } from './pages/team/TeamPage.jsx';
 
-// The chart library is big, so the browser downloads it only for this page.
-const OverviewPage = lazy(async () => {
-  const module = await import('./pages/overview/OverviewPage.jsx');
-  return { default: module.OverviewPage };
-});
+/** The chart library is big, so the browser downloads it only for pages with charts. */
+function lazyPage(load, name) {
+  const Page = lazy(async () => ({ default: (await load())[name] }));
+  return (
+    <Suspense fallback={null}>
+      <Page />
+    </Suspense>
+  );
+}
 
-const plannedPages = NAVIGATION.flatMap((group) => group.items).filter(
-  (item) => item.plannedPhase,
+const overview = lazyPage(
+  () => import('./pages/overview/OverviewPage.jsx'),
+  'OverviewPage',
 );
+const campaignDetails = lazyPage(
+  () => import('./pages/details/CampaignDetailsPage.jsx'),
+  'CampaignDetailsPage',
+);
+const analytics = lazyPage(
+  () => import('./pages/analytics/AnalyticsPage.jsx'),
+  'AnalyticsPage',
+);
+const reports = lazyPage(() => import('./pages/reports/ReportsPage.jsx'), 'ReportsPage');
 
 export function App() {
   return (
@@ -24,23 +42,18 @@ export function App() {
       <Route path="login" element={<LoginPage />} />
       {/* Pages open without login until Phase 4 adds real sessions. */}
       <Route element={<AppShell />}>
-        <Route
-          index
-          element={
-            <Suspense fallback={null}>
-              <OverviewPage />
-            </Suspense>
-          }
-        />
+        <Route index element={overview} />
         <Route path="campaigns" element={<CampaignsPage />} />
+        <Route path="campaigns/:campaignId" element={campaignDetails} />
+        <Route path="analytics" element={analytics} />
+        <Route path="reports" element={reports} />
+        <Route path="traffic-sources" element={<SourcesPage />} />
+        <Route path="integrations" element={<IntegrationsPage />} />
+        <Route path="team" element={<TeamPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="activity-logs" element={<ActivityPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="system" element={<SystemStatusPage />} />
-        {plannedPages.map(({ path, number, label, plannedPhase }) => (
-          <Route
-            key={path}
-            path={path}
-            element={<PlannedPage number={number} label={label} phase={plannedPhase} />}
-          />
-        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

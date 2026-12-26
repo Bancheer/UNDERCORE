@@ -1,9 +1,8 @@
 import { ChevronsUpDown, LogOut, ServerCog } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Menu } from '../components/Menu.jsx';
+import { getRoleLabel } from '../constants/users.js';
 import styles from './UserMenu.module.css';
-
-const ROLE_LABELS = { admin: 'Administrator', media_buyer: 'Media buyer' };
 
 function getInitials(fullName) {
   return fullName
@@ -23,7 +22,7 @@ export function UserMenu({ user, isCompact = false }) {
   const details = (
     <span className={styles.details}>
       <span className={styles.name}>{user.fullName}</span>
-      <span className={styles.role}>{ROLE_LABELS[user.role]}</span>
+      <span className={styles.role}>{getRoleLabel(user.role)}</span>
     </span>
   );
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SearchInput } from '../../components/SearchInput.jsx';
+import { SearchInput } from './SearchInput.jsx';
 
 const DELAY_MS = 250;
 

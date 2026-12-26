@@ -82,6 +82,13 @@
     display: none;
   }
 
+  .breadcrumbs {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .facts {
     margin-left: auto;
   }
