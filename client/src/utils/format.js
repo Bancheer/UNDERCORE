@@ -24,3 +24,99 @@ export function formatDuration(totalSeconds) {
 
   return [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
 }
+
+/*
+ * Intl.NumberFormat accepts a decimal string such as "12450.10" and formats it
+ * exactly, so money never has to become a floating-point number on the way.
+ * signDisplay "exceptZero" adds an explicit plus sign to positive values.
+ */
+const MONEY = { style: 'currency', currency: 'USD' };
+const PERCENT = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
+const formatters = {
+  money: new Intl.NumberFormat('en-US', MONEY),
+  signedMoney: new Intl.NumberFormat('en-US', { ...MONEY, signDisplay: 'exceptZero' }),
+  compactMoney: new Intl.NumberFormat('en-US', {
+    ...MONEY,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }),
+  number: new Intl.NumberFormat('en-US', PERCENT),
+  signedNumber: new Intl.NumberFormat('en-US', { ...PERCENT, signDisplay: 'exceptZero' }),
+  integer: new Intl.NumberFormat('en-US'),
+  date: new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  }),
+  shortDate: new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: '2-digit',
+  }),
+};
+
+/** An undefined ratio arrives as null and is shown as an em dash, never as NaN. */
+function formatOrDash(value, format) {
+  return value === null || value === undefined ? EMPTY_VALUE : format(value);
+}
+
+/** "$12,450.00" */
+export function formatMoney(value) {
+  return formatOrDash(value, (money) => formatters.money.format(money));
+}
+
+/** "+$2,840.00" or "-$840.00" */
+export function formatSignedMoney(value) {
+  return formatOrDash(value, (money) => formatters.signedMoney.format(money));
+}
+
+/** "$12.5K", for chart axes only */
+export function formatCompactMoney(value) {
+  return formatOrDash(value, (money) => formatters.compactMoney.format(money));
+}
+
+/** "3.42%" */
+export function formatPercent(value) {
+  return formatOrDash(value, (percent) => `${formatters.number.format(percent)}%`);
+}
+
+/** "+24.84%" or "-12.40%" */
+export function formatSignedPercent(value) {
+  return formatOrDash(value, (percent) => `${formatters.signedNumber.format(percent)}%`);
+}
+
+/** "+4.10 pp": the difference between two percentages is measured in points */
+export function formatPoints(value) {
+  return formatOrDash(value, (points) => `${formatters.signedNumber.format(points)} pp`);
+}
+
+/** "18,204" */
+export function formatInteger(value) {
+  return formatOrDash(value, (number) => formatters.integer.format(number));
+}
+
+/** "Dec 25, 2026" */
+export function formatDate(isoDate) {
+  return formatOrDash(isoDate, (date) => formatters.date.format(new Date(date)));
+}
+
+/** "Dec 25" */
+export function formatShortDate(isoDate) {
+  return formatOrDash(isoDate, (date) => formatters.shortDate.format(new Date(date)));
+}
+
+/** "Nov 26 – Dec 25, 2026" */
+export function formatDateRange({ from, to }) {
+  if (from === to) {
+    return formatDate(from);
+  }
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${sameYear ? formatShortDate(from) : formatDate(from)} – ${formatDate(to)}`;
+}
+
+/** "CMP-00482" */
+export function formatCampaignId(id) {
+  return `CMP-${String(id).padStart(5, '0')}`;
+}
