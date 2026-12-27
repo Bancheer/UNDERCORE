@@ -1,146 +1,265 @@
 # UNDERCORE
 
-Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
+**Advertising intelligence and campaign management platform.** UNDERCORE gives media buying teams one place to track spend, revenue and profit across traffic sources, manage campaigns, and react to losses before they grow.
 
-**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц, база данных (Phase 2), API кампаний, статистики и dashboard (Phase 3), вход, роли и права (Phase 4), все страницы работают с API (Phase 5), синхронизация с внешней системой (Phase 6), расписание, уведомления и Telegram (Phase 7), личные настройки и страницы сотрудников (Phase 8), дополнительные тесты и исправления после проверки кода (Phase 9), production-сборка, Docker-образ и инструкция по Railway (Phase 10), учебные материалы (Phase 11). Проект никуда не опубликован. Адаптер Binom написан по документации и не проверен на настоящем трекере. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+![Overview dashboard](docs/screenshots/overview.png)
 
-## Технологии
+## Product Overview
 
-| Часть       | Что используется                                                |
-| ----------- | --------------------------------------------------------------- |
-| Frontend    | React 19, Vite 8, React Router 8, CSS Modules, Recharts, Lucide |
-| Backend     | Node.js, Express 5, Zod, Helmet, JWT, bcrypt                    |
-| База данных | PostgreSQL 16, драйвер `pg`, SQL без ORM                        |
-| Качество    | Vitest, Supertest, React Testing Library, ESLint, Prettier      |
+Media buying teams run dozens of campaigns across several ad platforms, and the numbers that matter are scattered between trackers and spreadsheets. UNDERCORE collects daily statistics in one database, calculates every financial metric in one place, and shows each person exactly the data they are responsible for.
 
-## Запуск на Windows 11 (PowerShell)
+- **Administrators** see the whole operation: all campaigns, the team, traffic sources, integrations and the activity log.
+- **Media buyers** see only the campaigns assigned to them. Dashboards, reports, notes and history are scoped on the server, not just hidden in the interface.
 
-### 1. Проверьте инструменты
+## Key Features
 
-```powershell
-node -v
-npm -v
-git --version
+- **Performance dashboard.** Spend, revenue, profit, ROI, CPA, CPC and conversion rate for any period of up to 366 days, compared with the previous period of the same length.
+- **Campaign management.** Create, edit, duplicate, archive and restore campaigns, with bulk archiving, notes, server-side filters, search, sorting and pagination.
+- **Analytics and reports.** Nine report groupings, including source, country, vertical, buyer and week, with selectable columns, totals and CSV export.
+- **Integrations.** Scheduled synchronization with timeouts, retries and a full run history. Repeated imports never create duplicates and never overwrite manually entered data.
+- **Alerts.** Notifications for negative profit, exceeded budgets, low ROI and synchronization failures. Everyone sets their own rules, and alerts can also be sent to a Telegram chat.
+- **Team and access control.** Two roles, campaign assignment, account deactivation and immediate session revocation.
+- **Audit trail.** Campaign changes are written to the activity log in the same transaction as the change itself.
+- **Personal preferences.** Dark and light themes, time zone and default reporting period, stored per account.
+
+### Integration status
+
+| Integration         | Purpose                                          | Status                                                                         |
+| ------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Mock statistics API | Synthetic statistics for development and testing | Covered by automated tests over HTTP                                           |
+| Binom Tracker v1    | Clicks, conversions, cost and revenue            | Built from the official documentation, not yet verified against a live tracker |
+| Telegram            | Alert delivery to a group chat                   | Tested against a local stand-in for the Bot API, disabled by default           |
+
+## Screenshots
+
+All data shown is synthetic demo data.
+
+| Campaigns                                          | Campaign details                                           |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| ![Campaigns](docs/screenshots/campaigns.png)       | ![Campaign details](docs/screenshots/campaign-details.png) |
+| **Analytics**                                      | **Reports**                                                |
+| ![Analytics](docs/screenshots/analytics.png)       | ![Reports](docs/screenshots/reports.png)                   |
+| **Integrations**                                   | **Sign in**                                                |
+| ![Integrations](docs/screenshots/integrations.png) | ![Sign in](docs/screenshots/login.png)                     |
+
+## Technology Stack
+
+| Area           | Technologies                                                    |
+| -------------- | --------------------------------------------------------------- |
+| Frontend       | React 19, React Router 8, Vite 8, CSS Modules, Recharts, Lucide |
+| Backend        | Node.js, Express 5, Zod, node-cron                              |
+| Database       | PostgreSQL 16, `pg` driver, hand-written parameterized SQL      |
+| Security       | JWT in HTTP-only cookies, bcrypt, Helmet, express-rate-limit    |
+| Quality        | Vitest, Supertest, React Testing Library, ESLint, Prettier      |
+| Infrastructure | Docker, Docker Compose                                          |
+
+## System Architecture
+
+UNDERCORE is a modular monolith. In production a single Express process serves both the REST API and the compiled React application, so everything lives on one origin and CORS is not needed.
+
+```mermaid
+flowchart LR
+  browser["Browser<br/>React"] -->|"HTTPS, JSON"| api["Express API"]
+  api -->|"SQL"| db[("PostgreSQL")]
+  jobs["Background jobs<br/>node-cron"] -->|"SQL"| db
+  api --> providers["Statistics providers<br/>Mock API, Binom"]
+  jobs --> providers
+  jobs --> telegram["Telegram"]
 ```
 
-Нужен Node.js **22.22.2 или новее**, рекомендуется 24 LTS с [nodejs.org](https://nodejs.org). Версии 23 и 25 не подходят для запуска тестов.
+A request passes through clearly separated layers: **route → validation → controller → service → repository**. Business rules live in services, SQL lives in repositories, and both the API and the background jobs reuse the same services.
 
-Если PowerShell отвечает, что выполнение сценариев отключено, разрешите локальные сценарии для своей учётной записи:
+Key design decisions:
 
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+- **Exact money.** Amounts are stored as `NUMERIC`, summed in SQL and sent as strings, so floating-point errors never reach a report. ROI is always calculated from totals, never averaged.
+- **Revocable sessions.** A token version stored per user invalidates existing sessions after a password change or deactivation. The role is read from the database on every request.
+- **CSRF protection.** `SameSite=Lax` cookies combined with an `Origin` check on every state-changing request.
+- **Safe background jobs.** Unique constraints, deduplication keys and `FOR UPDATE SKIP LOCKED` make every job safe to repeat.
+
+Read more in the [architecture overview](docs/architecture/overview.md) and the [design system](docs/design/design-system.md).
+
+> The documents in `docs/` are currently written in Russian.
+
+## Project Structure
+
+```text
+.
+├── client/             React application
+│   ├── src/            pages, components, hooks, services, styles
+│   └── tests/
+├── server/             Express API and background jobs
+│   ├── database/       migrations, seeds, reference SQL queries, CLI
+│   ├── src/            routes, validators, controllers, services,
+│   │                   repositories, integrations, jobs
+│   └── tests/          unit and integration tests
+├── mock-api/           Standalone statistics provider with simulated failures
+├── docs/               Architecture, API, database, integrations, deployment
+├── Dockerfile          Production image
+└── docker-compose.yml  Local PostgreSQL and the full application
 ```
 
-### 2. Установите зависимости и создайте `.env`
+## Getting Started
 
-Команды выполняются в корне проекта, там, где лежит `docker-compose.yml`.
+### Requirements
 
-```powershell
+- Node.js 24 LTS (or 22.22.2 and later in the 22 line)
+- Docker, or a local PostgreSQL 15 or later
+
+### Installation
+
+```bash
+git clone https://github.com/Bancheer/UNDERCORE.git
+cd UNDERCORE
 npm install
-Copy-Item .env.example .env
+cp .env.example .env
+```
+
+In Windows PowerShell use `Copy-Item .env.example .env` for the last step.
+
+Generate a signing secret and paste it into `.env` as `JWT_SECRET`:
+
+```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Последняя команда печатает случайную строку. Откройте `.env` и вставьте её после `JWT_SECRET=`. Этим секретом сервер подписывает сессии, поэтому никому его не показывайте.
+Start PostgreSQL, create the schema, load the demo data and run the application:
 
-### 3. Запустите PostgreSQL одним из двух способов
-
-**Способ А: Docker Desktop.** Обе базы, основная и тестовая, создадутся сами.
-
-```powershell
+```bash
 docker compose up -d
-docker compose ps
-```
-
-**Способ Б: PostgreSQL, установленный в Windows.** Замените `16` на свою версию, нужна 15 или новее. Команды спросят пароль пользователя `postgres`, который вы задали при установке.
-
-```powershell
-$psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
-& $psql -U postgres -c "CREATE ROLE undercore LOGIN PASSWORD 'undercore_dev'"
-& $psql -U postgres -c "CREATE DATABASE undercore_dev OWNER undercore"
-& $psql -U postgres -c "CREATE DATABASE undercore_test OWNER undercore"
-```
-
-Используйте только один способ: оба занимают порт 5432.
-
-### 4. Создайте таблицы и демо-данные
-
-```powershell
 npm run db:migrate
 npm run db:seed
-```
-
-### 5. Запустите приложение
-
-```powershell
 npm run dev
 ```
 
-Откройте <http://localhost:5173/login> и нажмите **Fill in demo account**, затем **Sign in**. Это администратор. Чтобы увидеть приложение глазами медиабайера, войдите как `nina@undercore.example` с паролем `underdemo`. На странице <http://localhost:5173/system> блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
+Open <http://localhost:5173> and sign in with a demo account. These accounts exist only in the local demo database, and the seed command refuses to run in production.
 
-После входа проверить API можно прямо в браузере: <http://localhost:5173/api/v1/dashboard/summary>. Все адреса описаны в [документации API](docs/api/README.md).
+| Role          | Email                    | Password    |
+| ------------- | ------------------------ | ----------- |
+| Administrator | `demo@undercore.example` | `underdemo` |
+| Media buyer   | `nina@undercore.example` | `underdemo` |
 
-## Команды
+### Commands
 
-| Команда                    | Что делает                                                    |
-| -------------------------- | ------------------------------------------------------------- |
-| `npm run dev`              | Запускает сервер (порт 3000), клиент (5173) и mock API (4000) |
-| `npm test`                 | Тесты клиента и сервера, база данных не нужна                 |
-| `npm run test:integration` | Тесты с настоящей базой `undercore_test`                      |
-| `npm run db:migrate`       | Создаёт или обновляет таблицы                                 |
-| `npm run db:status`        | Показывает, какие миграции выполнены                          |
-| `npm run db:seed`          | Заполняет пустую базу демо-данными                            |
-| `npm run db:reset`         | **Удаляет всё** в локальной базе и создаёт заново             |
-| `npm run db:create-admin`  | Создаёт администратора, см. ниже                              |
-| `npm run db:query 01`      | Выполняет учебный SQL-запрос с этим номером                   |
-| `npm run lint`             | Ищет ошибки в коде                                            |
-| `npm run format`           | Форматирует файлы                                             |
-| `npm run build`            | Собирает клиент для production в `client/dist`                |
+| Command                | Description                                                      |
+| ---------------------- | ---------------------------------------------------------------- |
+| `npm run dev`          | Starts the API (3000), the client (5173) and the mock API (4000) |
+| `npm run build`        | Builds the client into `client/dist`                             |
+| `npm start`            | Starts the server                                                |
+| `npm run lint`         | Runs ESLint                                                      |
+| `npm run format`       | Formats the code with Prettier                                   |
+| `npm run format:check` | Checks formatting without changing files                         |
 
-### Первый администратор без демо-данных
+### Troubleshooting
 
-```powershell
-npm run db:create-admin name@company.com "Full Name"
+| Symptom                            | Solution                                                            |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `Invalid environment variables`    | Create `.env` or fix the variables named in the message             |
+| `relation "users" does not exist`  | Run `npm run db:migrate`                                            |
+| `Email or password is incorrect`   | Run `npm run db:seed` to create the demo accounts                   |
+| `INVALID_ORIGIN`                   | Open the application at exactly the address set in `APP_ORIGIN`     |
+| `TOO_MANY_ATTEMPTS`                | Wait 15 minutes or restart the local server                         |
+| `EADDRINUSE`                       | Another process uses the port: stop it or change `PORT`             |
+| Database is `Offline` on `/system` | Check that PostgreSQL is running and that `DATABASE_URL` is correct |
+
+If you change `PORT`, update the proxy address in `client/vite.config.js` as well.
+
+## Environment Variables
+
+All variables are validated at startup. Invalid configuration stops the server with a message that names the variables but never prints their values. [.env.example](.env.example) documents every setting.
+
+| Variable                                          | Required      | Description                                                      |
+| ------------------------------------------------- | ------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`                                    | Yes           | PostgreSQL connection string                                     |
+| `JWT_SECRET`                                      | Yes           | Signs sessions, at least 32 characters, no default value         |
+| `APP_ORIGIN`                                      | In production | Public address of the application, without a trailing slash      |
+| `NODE_ENV`                                        | No            | `development`, `test` or `production`                            |
+| `PORT`                                            | No            | API port, `3000` by default                                      |
+| `LOG_LEVEL`                                       | No            | `debug`, `info`, `error` or `silent`                             |
+| `DATABASE_POOL_MAX`                               | No            | Maximum number of database connections, `10` by default          |
+| `CLIENT_IP_HEADER`                                | No            | Header with the visitor address, set only behind a trusted proxy |
+| `TEST_DATABASE_URL`                               | No            | Integration test database, its name must end with `_test`        |
+| `MOCK_API_URL`, `MOCK_API_KEY`                    | No            | Mock statistics provider, do not set in production               |
+| `BINOM_REPORT_URL`, `BINOM_API_KEY`               | No            | Binom Tracker v1 connection                                      |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_COOLDOWN_MINUTES` | No            | Telegram delivery and the pause between repeated alerts          |
+| `JOBS_ENABLED`, `ALERTS_CRON`, `CLEANUP_CRON`     | No            | Background job switch and schedules, in UTC                      |
+
+Integration credentials are read only from the server environment. They are never stored in the database, returned by the API or written to logs.
+
+## Database Setup
+
+`docker compose up -d` creates both the development and the test database. For an existing PostgreSQL installation, run these statements as a superuser:
+
+```sql
+CREATE ROLE undercore LOGIN PASSWORD 'undercore_dev';
+CREATE DATABASE undercore_dev OWNER undercore;
+CREATE DATABASE undercore_test OWNER undercore;
 ```
 
-Команда придумает пароль и покажет его один раз. После входа смените его на странице Settings.
+| Command                                                | Description                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| `npm run db:migrate`                                   | Applies pending migrations in a single transaction              |
+| `npm run db:status`                                    | Lists applied and pending migrations                            |
+| `npm run db:seed`                                      | Loads demo data into an empty local database                    |
+| `npm run db:reset`                                     | **Deletes all local data**, then recreates schema and demo data |
+| `npm run db:create-admin name@company.com "Full Name"` | Creates an administrator and shows a random password once       |
+| `npm run db:query 01`                                  | Runs a reference SQL query from `server/database/queries`       |
 
-### Всё приложение в Docker, как в production
+Documentation: [database schema](docs/database/schema.md), [reference queries](docs/database/queries.md), [PostgreSQL and MySQL differences](docs/database/postgresql-vs-mysql.md).
 
-```powershell
+## API Documentation
+
+The REST API is available under `/api/v1` and uses one response format:
+
+```json
+{ "success": true, "data": {}, "meta": {} }
+```
+
+```json
+{
+  "success": false,
+  "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [] }
+}
+```
+
+Every response carries an `X-Request-Id` header that matches the server log.
+
+- [API reference](docs/api/README.md): endpoints, filters, request bodies and error codes
+- [Postman collection](docs/api/undercore.postman_collection.json)
+- [Integrations guide](docs/integrations/README.md): provider interface, synchronization, Binom and Telegram setup
+
+## Testing
+
+```bash
+npm test                    # client, server and mock API, no database required
+npm run test:integration    # server against a real PostgreSQL database
+```
+
+Integration tests run only against a database whose name ends with `_test`.
+
+| Suite              | Tests | Coverage                                                                   |
+| ------------------ | ----- | -------------------------------------------------------------------------- |
+| Client             | 80    | Pages, forms, roles, loading and error states                              |
+| Server unit        | 131   | Alert rules, metrics, configuration, HTTP retries, error format            |
+| Server integration | 295   | Authentication, ownership, campaigns, reports, synchronization, migrations |
+| Mock API           | 12    | Endpoints and simulated failures                                           |
+
+## Deployment
+
+The multi-stage `Dockerfile` builds the client and produces one image that runs as an unprivileged user. To run the production build locally, set `JWT_SECRET` in `.env` and start:
+
+```bash
 docker compose --profile app up --build
 ```
 
-Откройте <http://localhost:8080>. Миграции выполнятся сами, база та же, что и в способе А. Подробнее в [уроке 27](docs/learning/27-docker.md).
+The application opens at <http://localhost:8080>, and migrations run automatically before it starts.
 
-## Если что-то не работает
+In any hosting environment:
 
-| Что видно                               | Причина и решение                                                                      |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Invalid environment variables`         | Нет файла `.env` или в нём ошибка. Имя переменной указано в сообщении                  |
-| `relation "users" does not exist`       | Таблиц ещё нет. Выполните `npm run db:migrate`                                         |
-| `was changed after it had been applied` | Выполненную миграцию изменили. Верните файл, а изменение запишите в новую миграцию     |
-| `JWT_SECRET: must have at least 32`     | В `.env` нет секрета. Создайте его командой из шага 2                                  |
-| `Email or password is incorrect`        | Пустая база или опечатка. Для демо-пользователей выполните `npm run db:seed`           |
-| `INVALID_ORIGIN`                        | Адрес в браузере не совпадает с `APP_ORIGIN`. Откройте именно `http://localhost:5173`  |
-| `TOO_MANY_ATTEMPTS`                     | Пять неправильных паролей. Подождите 15 минут или перезапустите сервер                 |
-| `EADDRINUSE`                            | Порт 3000 занят. Найти процесс: `Get-NetTCPConnection -LocalPort 3000`                 |
-| На странице Database: `Offline`         | PostgreSQL не запущен или неверен `DATABASE_URL`. Причина записана в терминале сервера |
-| В логе `password authentication failed` | Пароль в `DATABASE_URL` не совпадает с паролем пользователя `undercore`                |
-| На странице API: `Offline`              | Сервер не запущен. Посмотрите строки `[server]` в терминале                            |
+1. Provide `DATABASE_URL`, `JWT_SECRET` and `APP_ORIGIN`.
+2. Run `node server/database/cli.js migrate` before each release.
+3. Create the first administrator with `node server/database/cli.js create-admin name@company.com "Full Name"`.
+4. Use `/api/v1/health` for liveness checks and `/api/v1/ready` to monitor database availability.
 
-## Документация
+Run a single application instance: scheduled jobs and sign-in limits live inside the server process.
 
-**Для учёбы:** [порядок занятий](docs/learning/phase-11.md#в-каком-порядке-учиться), [практические задания](docs/PRACTICE.md), [113 вопросов к собеседованию](docs/INTERVIEW_PREPARATION.md), [как показать проект](docs/PROJECT_WALKTHROUGH.md)
-
-- [Архитектура](docs/architecture/overview.md)
-- [REST API](docs/api/README.md) и [коллекция Postman](docs/api/undercore.postman_collection.json)
-- [Интеграции: mock API и Binom](docs/integrations/README.md)
-- [Развёртывание на Railway](docs/deployment/railway.md) и [готовность к production](docs/deployment/production-readiness.md)
-- [Дизайн-система](docs/design/design-system.md)
-- [Схема базы данных](docs/database/schema.md)
-- [Примеры SQL-запросов](docs/database/queries.md)
-- [PostgreSQL и MySQL: различия](docs/database/postgresql-vs-mysql.md)
-- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md), [Phase 3](docs/learning/phase-03.md), [Phase 4](docs/learning/phase-04.md), [Phase 5](docs/learning/phase-05.md), [Phase 6](docs/learning/phase-06.md), [Phase 7](docs/learning/phase-07.md), [Phase 8](docs/learning/phase-08.md), [Phase 9](docs/learning/phase-09.md), [Phase 10](docs/learning/phase-10.md), [Phase 11](docs/learning/phase-11.md)
-- Разбор дизайна: [первая итерация](docs/learning/design-iteration-01.md), [остальные страницы](docs/learning/design-iteration-02.md)
-- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [основы JavaScript](docs/learning/02-javascript-fundamentals.md), [переменные и типы](docs/learning/03-variables-and-data-types.md), [функции](docs/learning/04-functions-and-scope.md), [массивы и объекты](docs/learning/05-arrays-and-objects.md), [промисы и async/await](docs/learning/06-async-await-and-promises.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [HTTP и HTTPS](docs/learning/09-http-and-https.md), [IP, DNS и порты](docs/learning/10-ip-dns-and-ports.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [REST API](docs/learning/12-rest-api.md), [JSON](docs/learning/13-json.md), [middleware](docs/learning/14-middleware.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md), [вход и права](docs/learning/18-authentication.md), [JWT и cookie](docs/learning/19-jwt-and-cookies.md), [React](docs/learning/20-react.md), [хуки React](docs/learning/21-react-hooks.md), [внешние API](docs/learning/22-external-api-integration.md), [обработка ошибок](docs/learning/23-error-handling.md), [фоновые задачи](docs/learning/24-background-jobs.md), [Git и GitHub](docs/learning/25-git-and-github.md), [Linux и терминал](docs/learning/26-linux-and-terminal.md), [Docker](docs/learning/27-docker.md), [развёртывание на Railway](docs/learning/28-railway-deployment.md), [отладка и логи](docs/learning/29-debugging-and-logs.md), [архитектура](docs/learning/30-application-architecture.md)
+Documentation: [Railway deployment guide](docs/deployment/railway.md), [production readiness and known limitations](docs/deployment/production-readiness.md).

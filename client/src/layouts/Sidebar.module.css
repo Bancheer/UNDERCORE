@@ -39,17 +39,6 @@
   line-height: 1;
 }
 
-.byline {
-  margin-top: 3px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 .navigation {
   flex: 1;
   overflow: hidden auto;

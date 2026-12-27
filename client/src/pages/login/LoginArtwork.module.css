@@ -31,10 +31,6 @@
   line-height: 0.9;
 }
 
-.brand > :last-child {
-  margin-top: var(--space-3);
-}
-
 .message {
   display: flex;
   flex-wrap: wrap;

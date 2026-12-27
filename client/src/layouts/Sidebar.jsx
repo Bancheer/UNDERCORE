@@ -34,7 +34,6 @@ export function Sidebar({ user, isCollapsed, isDrawerOpen, onClose }) {
         <Logo />
         <span className={styles.brandText}>
           <span className={styles.wordmark}>UNDERCORE</span>
-          <span className={styles.byline}>By Underdog</span>
         </span>
       </Link>
 

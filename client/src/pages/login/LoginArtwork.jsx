@@ -14,7 +14,6 @@ export function LoginArtwork() {
       <Blueprint />
       <div className={styles.brand}>
         <p className={styles.wordmark}>UNDERCORE</p>
-        <p className="tech-label">By Underdog</p>
       </div>
       <div className={styles.message}>
         <p className={styles.headline}>

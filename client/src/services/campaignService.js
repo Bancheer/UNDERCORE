@@ -92,7 +92,7 @@ export function getCampaignStatistics({ id, ...range }) {
   return apiGet(`/campaigns/${id}/statistics`, { query: range });
 }
 
-/** Counters are numbers, but money stays text: see "Деньги" in docs/api/README.md. */
+/** Counters are numbers, but money stays text: see docs/api/README.md. */
 function toStatisticsBody({ impressions, clicks, conversions, spend, revenue }) {
   return {
     impressions: Number(impressions),

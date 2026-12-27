@@ -77,8 +77,6 @@ MySQL при `CREATE TABLE` сам выполняет `COMMIT`. После ош�
 
 ## Почему здесь PostgreSQL
 
-Он указан в требованиях, и проект использует его сильные стороны: индекс с условием, UPSERT с `WHERE`, отмену структуры, `FILTER`. На MySQL всё это тоже решается, но дольше.
-
-**Коротко для собеседования:** обе базы подходят для веб-приложений. PostgreSQL богаче возможностями SQL и строже к данным, MySQL очень распространён в веб-хостинге. Важнее знать общую часть: ключи, `JOIN`, индексы, транзакции.
+Проект использует его сильные стороны: индекс с условием, UPSERT с `WHERE`, отмену структуры, `FILTER`. На MySQL всё это тоже решается, но дольше.
 
 Источники: руководство MySQL о [CREATE INDEX](https://dev.mysql.com/doc/refman/9.7/en/create-index.html), [INSERT](https://dev.mysql.com/doc/en/insert.html) и [неявном COMMIT](https://dev.mysql.com/doc/refman/9.7/en/implicit-commit.html).
