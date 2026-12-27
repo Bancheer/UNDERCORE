@@ -37,7 +37,8 @@ const envSchema = z.object({
     .string()
     .refine(isOrigin, 'must look like https://example.com, without a path or a final /')
     .optional(),
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // On Railway it is X-Real-IP. Without a proxy it must stay empty, see clientAddress.js
+  CLIENT_IP_HEADER: optional(z.string().regex(/^[\w-]+$/, 'must be a name of a header')),
 
   // External systems. Without an address or a key the integration is "not configured".
   MOCK_API_URL: optional(z.url({ protocol: /^https?$/ })),
@@ -91,7 +92,7 @@ export function parseEnv(rawEnv) {
     databasePoolMax: result.data.DATABASE_POOL_MAX,
     jwtSecret: result.data.JWT_SECRET,
     appOrigin: result.data.APP_ORIGIN ?? DEFAULT_APP_ORIGIN,
-    trustProxyHops: result.data.TRUST_PROXY_HOPS,
+    clientIpHeader: result.data.CLIENT_IP_HEADER,
     mockApi: {
       url: result.data.MOCK_API_URL ?? mockDefaults.url,
       apiKey: result.data.MOCK_API_KEY ?? mockDefaults.apiKey,

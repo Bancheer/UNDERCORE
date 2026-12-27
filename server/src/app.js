@@ -1,7 +1,6 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
-import { env } from './config/env.js';
 import { getSyncStatus } from './controllers/integrationController.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
@@ -21,17 +20,17 @@ import { statisticsRoutes } from './routes/statisticsRoutes.js';
 import { systemRoutes } from './routes/systemRoutes.js';
 import { trafficSourceRoutes } from './routes/trafficSourceRoutes.js';
 import { userRoutes } from './routes/userRoutes.js';
+import { createWebApp } from './webApp.js';
 
 /**
  * Builds the Express application without opening a port.
  * server.js starts it for real, and tests call it directly.
+ *
+ * webAppFolder is the folder with the built React application. Without it the server
+ * answers only to API requests, as during development.
  */
-export function createApp() {
+export function createApp({ webAppFolder } = {}) {
   const app = express();
-
-  // Behind a proxy every request seems to come from the proxy. This tells Express how many
-  // proxies to trust, so req.ip is the address of the visitor. The login limit needs it.
-  app.set('trust proxy', env.trustProxyHops);
 
   // The order matters: every request goes through this list from top to bottom.
   app.use(requestId);
@@ -59,6 +58,10 @@ export function createApp() {
   // Only for administrators
   app.use('/api/v1/users', requireAuth, requireRole('admin'), userRoutes);
   app.use('/api/v1/integrations', requireAuth, requireRole('admin'), integrationRoutes);
+
+  if (webAppFolder) {
+    app.use(createWebApp(webAppFolder));
+  }
 
   app.use(notFound);
   app.use(errorHandler);

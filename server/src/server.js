@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { closeDatabase } from './config/database.js';
 import { env } from './config/env.js';
@@ -5,8 +6,13 @@ import { startJobs, stopJobs } from './jobs/scheduler.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+const WEB_APP_FOLDER = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
-const server = createApp().listen(env.port, (error) => {
+const app = createApp({
+  webAppFolder: env.nodeEnv === 'production' ? WEB_APP_FOLDER : undefined,
+});
+
+const server = app.listen(env.port, (error) => {
   // Express passes startup errors here, for example EADDRINUSE (the port is taken).
   if (error) {
     logger.error('Server failed to start', { error });

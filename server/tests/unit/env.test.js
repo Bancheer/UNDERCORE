@@ -16,7 +16,7 @@ describe('parseEnv', () => {
       databasePoolMax: 10,
       jwtSecret: JWT_SECRET,
       appOrigin: 'http://localhost:5173',
-      trustProxyHops: 0,
+      clientIpHeader: undefined,
       mockApi: { url: 'http://localhost:4000', apiKey: 'local-mock-key' },
       binom: { reportUrl: undefined, apiKey: undefined },
       telegram: {
