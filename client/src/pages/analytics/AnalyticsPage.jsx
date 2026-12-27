@@ -32,7 +32,7 @@ const BREAKDOWNS = [
   { label: '02', title: 'Profit by country', groupBy: 'country' },
   { label: '03', title: 'Profit by vertical', groupBy: 'vertical' },
   { label: '04', title: 'Profit by media buyer', groupBy: 'buyer' },
-  // Sorted by the number of the day: 0 is Sunday, 6 is Saturday.
+  // Sorted by the number of the day: 1 is Monday, 7 is Sunday.
   { label: '05', title: 'Profit by day of week', groupBy: 'weekday', sort: 'id' },
 ];
 
@@ -93,7 +93,7 @@ export function AnalyticsPage() {
                       {formatDateRange(trend.previousRange)}
                     </span>
                   ) : (
-                    <span>The previous period is outside the 90 days of history</span>
+                    <span>No comparison: the previous period has no full history</span>
                   )}
                 </p>
               </>

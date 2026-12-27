@@ -10,6 +10,13 @@ import { validateCampaign } from './validateCampaign.js';
 /** Archiving has its own action with a confirmation, so it is not in this list. */
 const FORM_STATUSES = CAMPAIGN_STATUSES.filter((status) => status.value !== 'archived');
 
+/** An archived source cannot be chosen, but a campaign that already has it keeps it. */
+function getChoices(options, currentId) {
+  return options.filter(
+    (option) => option.isAvailable || option.value === String(currentId),
+  );
+}
+
 /** Creates a campaign, or edits one when "campaign" is given. */
 export function CampaignFormModal({ campaign, options, onSaved, onClose }) {
   // A media buyer has only one choice: themselves
@@ -54,13 +61,13 @@ export function CampaignFormModal({ campaign, options, onSaved, onClose }) {
       <Select
         label="Traffic source"
         placeholder="Select"
-        options={options.sources}
+        options={getChoices(options.sources, campaign?.trafficSource.id)}
         {...bind('trafficSourceId')}
       />
       <Select
         label="Media buyer"
         placeholder="Select"
-        options={options.buyers}
+        options={getChoices(options.buyers, campaign?.assignedUser.id)}
         {...bind('assignedUserId')}
       />
       <Select

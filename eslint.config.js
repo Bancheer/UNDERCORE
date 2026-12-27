@@ -16,7 +16,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.js', '*.js', 'client/vite.config.js'],
+    files: ['server/**/*.js', 'mock-api/**/*.js', '*.js', 'client/vite.config.js'],
     languageOptions: { globals: globals.node },
   },
   {

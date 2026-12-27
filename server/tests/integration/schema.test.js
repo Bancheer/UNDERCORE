@@ -5,7 +5,8 @@ import { closeDatabase, pool, withTransaction } from '../../src/config/database.
 // Codes from the PostgreSQL documentation, appendix A
 const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
-const FOREIGN_KEY_VIOLATION = '23503';
+// PostgreSQL 18 has an own code for ON DELETE RESTRICT, older versions use the common one
+const DELETE_RESTRICTED = expect.stringMatching(/^(23001|23503)$/);
 const PASSWORD_HASH = `$2b$10$${'x'.repeat(53)}`;
 
 const ids = {};
@@ -90,7 +91,7 @@ describe('constraints', () => {
   it('does not delete a user who has campaigns', async () => {
     await expect(
       pool.query('DELETE FROM users WHERE id = $1', [ids.user]),
-    ).rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
+    ).rejects.toMatchObject({ code: DELETE_RESTRICTED });
   });
 
   it('allows only one running synchronization per integration', async () => {

@@ -21,6 +21,7 @@ const PROFILE = {
   fullName: 'Ben Buyer',
   email: 'buyer@example.com',
   role: 'media_buyer',
+  preferences: { theme: 'dark', timezone: 'UTC', defaultDateRange: 'last30' },
 };
 let passwordHash;
 

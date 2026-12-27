@@ -72,6 +72,16 @@ describe('GET /dashboard/summary', () => {
     expect(body.data.changes).toBeNull();
   });
 
+  it.each([
+    [{ from: daysAgo(1) }, 'to'],
+    [{ to: daysAgo(1) }, 'from'],
+    [{ from: daysAgo(1), to: daysAgo(2) }, 'from'],
+    [{ from: daysAgo(400), to: daysAgo(1) }, 'to'],
+  ])('refuses the period %o', async (query, field) => {
+    const { body } = await api.get(`${URL}/summary`).query(query).expect(422);
+    expect(body.error.details[0].field).toBe(field);
+  });
+
   it('applies filters to every part of the answer', async () => {
     const { body } = await api.get(`${URL}/summary`).query({ ...PERIOD, country: 'DE' });
 

@@ -1,5 +1,6 @@
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { AppError } from '../utils/AppError.js';
+import { getClientAddress } from '../utils/clientAddress.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const WRONG_PASSWORD_STATUSES = [401, 422];
@@ -32,7 +33,9 @@ function limitWrongPasswords(limit, keyGenerator) {
 }
 
 /** One computer guesses the passwords of many accounts. */
-const limitByAddress = limitWrongPasswords(50, (req) => ipKeyGenerator(req.ip));
+const limitByAddress = limitWrongPasswords(50, (req) =>
+  ipKeyGenerator(getClientAddress(req)),
+);
 
 /**
  * One computer guesses the password of one account. The address is a part of the key:
@@ -40,7 +43,7 @@ const limitByAddress = limitWrongPasswords(50, (req) => ipKeyGenerator(req.ip));
  */
 const limitByAccount = limitWrongPasswords(
   5,
-  (req) => `${ipKeyGenerator(req.ip)} ${req.valid.body.email}`,
+  (req) => `${ipKeyGenerator(getClientAddress(req))} ${req.valid.body.email}`,
 );
 
 export const limitLogin = [limitByAddress, limitByAccount];

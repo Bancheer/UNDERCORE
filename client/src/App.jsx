@@ -36,6 +36,7 @@ const analytics = lazyPage(
   () => import('./pages/analytics/AnalyticsPage.jsx'),
   'AnalyticsPage',
 );
+const member = lazyPage(() => import('./pages/team/MemberPage.jsx'), 'MemberPage');
 const reports = lazyPage(() => import('./pages/reports/ReportsPage.jsx'), 'ReportsPage');
 
 export function App() {
@@ -58,6 +59,7 @@ export function App() {
               <Route path="traffic-sources" element={<SourcesPage />} />
               <Route path="integrations" element={<IntegrationsPage />} />
               <Route path="team" element={<TeamPage />} />
+              <Route path="team/:userId" element={member} />
               <Route path="activity-logs" element={<ActivityPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

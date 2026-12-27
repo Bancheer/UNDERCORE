@@ -11,14 +11,19 @@ import styles from './NotesPanel.module.css';
 const MAX_LENGTH = 1000;
 
 export function NotesPanel({ label, campaignId }) {
-  const { data: notes } = useRequest(listNotes, { campaignId });
+  const { data: notes, error } = useRequest(listNotes, { campaignId });
   const [body, setBody] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const runAction = useAction();
 
   async function handleSubmit(event) {
     event.preventDefault();
-    await runAction(() => addNote(campaignId, body), 'Note added');
-    setBody('');
+    setIsSaving(true); // a second click must not add the same note again
+    await runAction(async () => {
+      await addNote(campaignId, body);
+      setBody(''); // only after success, otherwise an error would lose the text
+    }, 'Note added');
+    setIsSaving(false);
   }
 
   return (
@@ -30,7 +35,11 @@ export function NotesPanel({ label, campaignId }) {
           value={body}
           onChange={(event) => setBody(event.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={body.trim() === ''}>
+        <Button
+          type="submit"
+          variant="secondary"
+          disabled={isSaving || body.trim() === ''}
+        >
           Add note
         </Button>
       </form>
@@ -38,12 +47,13 @@ export function NotesPanel({ label, campaignId }) {
         {notes?.map((note) => (
           <li key={note.id} className={styles.note}>
             <p className="tech-label">
-              {note.authorName} / {formatDateTime(note.createdAt)}
+              {note.author.name} / {formatDateTime(note.createdAt)}
             </p>
             <p>{note.body}</p>
           </li>
         ))}
       </ul>
+      {error && <p className={styles.empty}>Notes were not loaded.</p>}
       {notes?.length === 0 && <p className={styles.empty}>No notes yet.</p>}
     </Panel>
   );

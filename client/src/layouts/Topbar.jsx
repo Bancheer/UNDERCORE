@@ -5,8 +5,10 @@ import { IconButton } from '../components/IconButton.jsx';
 import { SearchInput } from '../components/SearchInput.jsx';
 import { NAVIGATION } from '../constants/navigation.js';
 import { useDataRefresh } from '../hooks/useDataRefresh.js';
-import { useTheme } from '../hooks/useTheme.js';
-import { formatUtcTime } from '../utils/format.js';
+import { usePreferences } from '../hooks/usePreferences.js';
+import { useRequest } from '../hooks/useRequest.js';
+import { getSyncStatus } from '../services/adminService.js';
+import { formatDateTime } from '../utils/format.js';
 import { NotificationsMenu } from './NotificationsMenu.jsx';
 import styles from './Topbar.module.css';
 import { UserMenu } from './UserMenu.jsx';
@@ -21,12 +23,17 @@ function getBreadcrumbs(pathname) {
   if (pathname.startsWith('/campaigns/')) {
     return ['Campaigns', 'Details'];
   }
+  if (pathname.startsWith('/team/')) {
+    return ['Team', 'Performance'];
+  }
   return pathname === '/system' ? ['System', 'Status'] : ['Workspace', 'Not found'];
 }
 
 export function Topbar({ user, onToggleNavigation }) {
-  const { theme, toggleTheme } = useTheme();
-  const { refresh, refreshedAt } = useDataRefresh();
+  const { preferences, savePreferences } = usePreferences();
+  const isDark = preferences.theme === 'dark';
+  const { refresh } = useDataRefresh();
+  const { data: sync } = useRequest(getSyncStatus);
   const { pathname } = useLocation();
   const [section, page] = getBreadcrumbs(pathname);
 
@@ -45,13 +52,9 @@ export function Topbar({ user, onToggleNavigation }) {
       <GlobalSearch />
 
       <dl className={styles.facts}>
-        <div>
-          <dt>Data source</dt>
-          <dd className={styles.demo}>Demo</dd>
-        </div>
         <div className={styles.updated}>
-          <dt>Updated</dt>
-          <dd>{formatUtcTime(refreshedAt)}</dd>
+          <dt>Last sync</dt>
+          <dd>{formatDateTime(sync?.lastSuccessAt)}</dd>
         </div>
       </dl>
 
@@ -59,9 +62,9 @@ export function Topbar({ user, onToggleNavigation }) {
         <IconButton icon={RefreshCw} label="Refresh data" onClick={refresh} />
         <NotificationsMenu icon={Bell} />
         <IconButton
-          icon={theme === 'dark' ? Sun : Moon}
-          label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          onClick={toggleTheme}
+          icon={isDark ? Sun : Moon}
+          label={isDark ? 'Light theme' : 'Dark theme'}
+          onClick={() => savePreferences({ theme: isDark ? 'light' : 'dark' })}
         />
         <div className={styles.user}>
           <UserMenu user={user} isCompact />

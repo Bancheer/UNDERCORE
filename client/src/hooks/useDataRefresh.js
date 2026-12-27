@@ -1,7 +1,7 @@
 import { use } from 'react';
 import { DataRefreshContext } from '../context/DataRefreshContext.js';
 
-/** Returns { version, refreshedAt, refresh }. */
+/** Returns { version, refresh }. */
 export function useDataRefresh() {
   const context = use(DataRefreshContext);
 

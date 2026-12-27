@@ -25,18 +25,20 @@
 }
 
 .offline,
+.unavailable,
 .failed {
   color: var(--negative);
 }
 
 .degraded,
+.running,
 .paused {
   color: var(--warning);
 }
 
 .archived,
 .inactive,
-.notConfigured {
+.not_configured {
   color: var(--text-muted);
 }
 
@@ -49,11 +51,13 @@
 .connected .marker,
 .success .marker,
 .failed .marker,
+.unavailable .marker,
 .offline .marker {
   background: currentColor;
 }
 
 .degraded .marker,
+.running .marker,
 .paused .marker {
   background: linear-gradient(to right, currentColor 50%, transparent 50%);
 }

@@ -42,11 +42,13 @@ describe('dates', () => {
     expect(countDays({ from: '2026-01-15', to: '2026-01-15' })).toBe(1);
   });
 
-  it('finds the previous period across a month', () => {
-    expect(getPreviousRange({ from: '2026-03-01', to: '2026-03-07' })).toEqual({
-      from: '2026-02-22',
-      to: '2026-02-28',
-    });
+  it.each([
+    ['a month', '2026-03-01', '2026-03-07', '2026-02-22', '2026-02-28'],
+    ['February 29', '2028-03-01', '2028-03-02', '2028-02-28', '2028-02-29'],
+    ['a year', '2026-01-01', '2026-01-01', '2025-12-31', '2025-12-31'],
+  ])('finds the previous period across %s', (_, from, to, previousFrom, previousTo) => {
+    const previous = { from: previousFrom, to: previousTo };
+    expect(getPreviousRange({ from, to })).toEqual(previous);
   });
 
   it('uses the last 30 full days by default', () => {

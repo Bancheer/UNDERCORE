@@ -14,6 +14,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A text for the user. "The request contains invalid data" alone does not help, so the
+ * reasons are shown instead of it. A form shows them next to its fields.
+ */
+export function explainError({ message, details = [] }) {
+  return details.length > 0 ? details.map((item) => item.message).join('. ') : message;
+}
+
 let handleSessionEnd = () => {};
 
 /** AuthProvider puts its function here, to learn from any request that the session ended. */
@@ -21,23 +29,41 @@ export function onSessionEnd(handler) {
   handleSessionEnd = handler;
 }
 
+/** { page: 2, search: '' } -> "?page=2". A filter that is not chosen is left out. */
+function toQueryString(query = {}) {
+  const entries = Object.entries(query).filter(
+    ([, value]) => value !== '' && value !== null && value !== undefined,
+  );
+  return entries.length > 0 ? `?${new URLSearchParams(entries)}` : '';
+}
+
 /**
- * Sends a request to the backend and returns the "data" part of the response.
+ * Sends a request to the backend and returns the body: { data, meta } or a Blob.
  * Throws an ApiError when the server is unreachable or answers with an error.
  *
  * The session cookie is not mentioned here: the browser adds it by itself to every
  * request to the same address.
  */
-async function sendRequest(method, path, { body: requestBody, signal } = {}) {
+async function sendRequest(
+  method,
+  path,
+  {
+    query,
+    body: requestBody,
+    signal,
+    isFile = false,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  } = {},
+) {
   // The request stops when the caller cancels it or when the time runs out.
-  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 
   let response;
   let body;
 
   try {
-    response = await fetch(`${API_BASE_PATH}${path}`, {
+    response = await fetch(`${API_BASE_PATH}${path}${toQueryString(query)}`, {
       method,
       headers: {
         Accept: 'application/json',
@@ -48,7 +74,10 @@ async function sendRequest(method, path, { body: requestBody, signal } = {}) {
     });
     // 204 means "done, there is nothing to return"
     if (response.status === 204) {
-      return null;
+      return { data: null };
+    }
+    if (isFile && response.ok) {
+      return await response.blob();
     }
     // An error page or an empty answer from a proxy is not JSON.
     body = await response.json();
@@ -74,17 +103,40 @@ async function sendRequest(method, path, { body: requestBody, signal } = {}) {
     );
   }
 
-  return body.data;
+  return body;
 }
 
-export function apiGet(path, options) {
-  return sendRequest('GET', path, options);
+/** options: { query, signal } */
+export async function apiGet(path, options) {
+  return (await sendRequest('GET', path, options)).data;
 }
 
-export function apiPost(path, body) {
-  return sendRequest('POST', path, { body });
+/**
+ * One page of a long list: { data, meta }. The address may name a page that no longer
+ * exists, for example after its last row was archived. Then the last page is loaded.
+ */
+export async function apiGetPage(path, query) {
+  const { data, meta } = await sendRequest('GET', path, { query });
+  const lastPage = Math.max(1, Math.ceil(meta.total / meta.limit));
+
+  return meta.page > lastPage
+    ? apiGetPage(path, { ...query, page: lastPage })
+    : { data, meta };
 }
 
-export function apiPatch(path, body) {
-  return sendRequest('PATCH', path, { body });
+export function apiGetFile(path, query) {
+  return sendRequest('GET', path, { query, isFile: true });
+}
+
+/** options: { timeoutMs } for work that takes longer than usual */
+export async function apiPost(path, body, options) {
+  return (await sendRequest('POST', path, { ...options, body })).data;
+}
+
+export async function apiPatch(path, body) {
+  return (await sendRequest('PATCH', path, { body })).data;
+}
+
+export async function apiDelete(path, query) {
+  return (await sendRequest('DELETE', path, { query })).data;
 }

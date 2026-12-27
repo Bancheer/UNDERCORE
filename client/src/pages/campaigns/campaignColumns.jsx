@@ -32,16 +32,13 @@ export const OVERVIEW_COLUMNS = [
   METRIC_COLUMNS.conversionRate,
 ];
 
-/** The full set for the Campaigns page and for CSV files. */
+/** The full set for the Campaigns page . */
 export const CAMPAIGN_COLUMNS = [
   ...OVERVIEW_COLUMNS,
   METRIC_COLUMNS.cpc,
   numberColumn('dailyBudget', 'Daily budget', formatMoney),
   textColumn('vertical', 'Vertical'),
   textColumn('assignedUser', 'Media buyer', (row) => row.assignedUser.name),
-  {
-    ...numberColumn('id', 'ID', formatCampaignId),
-    getValue: (row) => formatCampaignId(row.id),
-  },
+  numberColumn('id', 'ID', formatCampaignId),
   numberColumn('createdAt', 'Created', formatDate),
 ];

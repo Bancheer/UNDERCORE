@@ -16,8 +16,38 @@ describe('parseEnv', () => {
       databasePoolMax: 10,
       jwtSecret: JWT_SECRET,
       appOrigin: 'http://localhost:5173',
-      trustProxyHops: 0,
+      clientIpHeader: undefined,
+      mockApi: { url: 'http://localhost:4000', apiKey: 'local-mock-key' },
+      binom: { reportUrl: undefined, apiKey: undefined },
+      telegram: {
+        token: undefined,
+        apiUrl: 'https://api.telegram.org',
+        cooldownMinutes: 360,
+      },
+      jobs: { isEnabled: true, alertsCron: '*/5 * * * *', cleanupCron: '30 3 * * *' },
     });
+  });
+
+  it('does not assume a mock service in production', () => {
+    const production = { NODE_ENV: 'production', APP_ORIGIN: 'https://a.example' };
+    expect(parseEnv({ ...REQUIRED, ...production }).mockApi.url).toBeUndefined();
+  });
+
+  it('rejects a wrong schedule and a wrong token', () => {
+    expect(() => parseEnv({ ...REQUIRED, ALERTS_CRON: 'often' })).toThrow(/ALERTS_CRON/);
+    expect(() => parseEnv({ ...REQUIRED, TELEGRAM_BOT_TOKEN: 'abc' })).toThrow(
+      /TELEGRAM_BOT_TOKEN/,
+    );
+  });
+
+  it('treats an empty variable as not set', () => {
+    expect(parseEnv({ ...REQUIRED, BINOM_API_KEY: '' }).binom.apiKey).toBeUndefined();
+  });
+
+  it('refuses to send a tracker key without encryption', () => {
+    const check = (BINOM_REPORT_URL) => parseEnv({ ...REQUIRED, BINOM_REPORT_URL });
+    expect(() => check('http://tracker.example/')).toThrow(/BINOM_REPORT_URL/);
+    expect(check('https://tracker.example/').binom.reportUrl).toBeTruthy();
   });
 
   it('converts PORT from a string to a number', () => {

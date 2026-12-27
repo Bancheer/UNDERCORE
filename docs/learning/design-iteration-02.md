@@ -1,5 +1,7 @@
 # Вторая итерация дизайна: остальные страницы
 
+> Папка `client/src/mocks` существовала до Phase 5. Теперь её работу делают сервер и PostgreSQL, поэтому ссылки на неё ниже заменены именами файлов. Старый код можно найти в истории Git.
+
 Первая итерация создала детали: кнопки, таблицу, окна, графики. Здесь из них собраны остальные девять страниц. Начните с [первого разбора](design-iteration-01.md), если ещё не читали его.
 
 ## Что работает, а что пока имитация
@@ -24,8 +26,8 @@
 | [hooks/useAction.js](../../client/src/hooks/useAction.js)                         | Выполняет действие, показывает сообщение и обновляет данные  |
 | [components/FormModal.jsx](../../client/src/components/FormModal.jsx)             | Окно с формой: поля передаёт страница, кнопки и ошибка общие |
 | [pages/shared/metricColumns.jsx](../../client/src/pages/shared/metricColumns.jsx) | Одно описание колонок для всех таблиц и CSV                  |
-| [mocks/demoStore.js](../../client/src/mocks/demoStore.js)                         | Временная «база данных» в памяти браузера                    |
-| [mocks/demoReportApi.js](../../client/src/mocks/demoReportApi.js)                 | Группировка отчёта, будущий `GROUP BY` в SQL                 |
+| `mocks/demoStore.js`                                                              | Временная «база данных» в памяти браузера                    |
+| `mocks/demoReportApi.js`                                                          | Группировка отчёта, будущий `GROUP BY` в SQL                 |
 
 ## Разбор: группировка отчёта
 

@@ -1,7 +1,7 @@
 import { use } from 'react';
 import { AuthContext } from '../context/AuthContext.js';
 
-/** Returns { status, user, signIn, signOut, reload, setUser }. */
+/** Returns { status, user, signIn, signOut, reload, setUser, changePreferences }. */
 export function useAuth() {
   const context = use(AuthContext);
 

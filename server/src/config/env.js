@@ -1,9 +1,26 @@
 import { existsSync } from 'node:fs';
+import cron from 'node-cron';
 import { z } from 'zod';
 
 const DEFAULT_APP_ORIGIN = 'http://localhost:5173';
 
+const LOCAL_MOCK_API = { url: 'http://localhost:4000', apiKey: 'local-mock-key' };
+
 const isOrigin = (value) => URL.canParse(value) && new URL(value).origin === value;
+
+/** An empty line such as BINOM_API_KEY= in .env means "not set". */
+const optional = (schema) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+/** A key must not travel through the internet without encryption. */
+const isSafeForKeys = (value) => {
+  const { protocol, hostname } = new URL(value);
+  return protocol === 'https:' || ['localhost', '127.0.0.1'].includes(hostname);
+};
+
+const cronExpression = z
+  .string()
+  .refine((value) => cron.validate(value), 'must be a cron expression');
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -20,7 +37,27 @@ const envSchema = z.object({
     .string()
     .refine(isOrigin, 'must look like https://example.com, without a path or a final /')
     .optional(),
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // On Railway it is X-Real-IP. Without a proxy it must stay empty, see clientAddress.js
+  CLIENT_IP_HEADER: optional(z.string().regex(/^[\w-]+$/, 'must be a name of a header')),
+
+  // External systems. Without an address or a key the integration is "not configured".
+  MOCK_API_URL: optional(z.url({ protocol: /^https?$/ })),
+  MOCK_API_KEY: optional(z.string()),
+  BINOM_REPORT_URL: optional(
+    z.url({ protocol: /^https?$/ }).refine(isSafeForKeys, 'must start with https://'),
+  ),
+  BINOM_API_KEY: optional(z.string()),
+  TELEGRAM_BOT_TOKEN: optional(
+    z.string().regex(/^\d+:[\w-]+$/, 'must look like 123456:ABC-DEF'),
+  ),
+  // Changes only for tests or for an own Bot API server
+  TELEGRAM_API_URL: z.url().refine(isSafeForKeys).default('https://api.telegram.org'),
+  TELEGRAM_COOLDOWN_MINUTES: z.coerce.number().int().min(0).max(10_080).default(360),
+
+  // Background jobs. All times are UTC.
+  JOBS_ENABLED: z.enum(['true', 'false']).default('true'),
+  ALERTS_CRON: cronExpression.default('*/5 * * * *'),
+  CLEANUP_CRON: cronExpression.default('30 3 * * *'),
 });
 
 /**
@@ -43,6 +80,10 @@ export function parseEnv(rawEnv) {
     throw new Error(`Invalid environment variables:\n${problems}`);
   }
 
+  // On a computer of a developer the mock service works without any settings. In production
+  // nothing is assumed: made-up numbers must not appear there by accident.
+  const mockDefaults = result.data.NODE_ENV === 'development' ? LOCAL_MOCK_API : {};
+
   return Object.freeze({
     nodeEnv: result.data.NODE_ENV,
     port: result.data.PORT,
@@ -51,7 +92,25 @@ export function parseEnv(rawEnv) {
     databasePoolMax: result.data.DATABASE_POOL_MAX,
     jwtSecret: result.data.JWT_SECRET,
     appOrigin: result.data.APP_ORIGIN ?? DEFAULT_APP_ORIGIN,
-    trustProxyHops: result.data.TRUST_PROXY_HOPS,
+    clientIpHeader: result.data.CLIENT_IP_HEADER,
+    mockApi: {
+      url: result.data.MOCK_API_URL ?? mockDefaults.url,
+      apiKey: result.data.MOCK_API_KEY ?? mockDefaults.apiKey,
+    },
+    binom: {
+      reportUrl: result.data.BINOM_REPORT_URL,
+      apiKey: result.data.BINOM_API_KEY,
+    },
+    telegram: {
+      token: result.data.TELEGRAM_BOT_TOKEN,
+      apiUrl: result.data.TELEGRAM_API_URL,
+      cooldownMinutes: result.data.TELEGRAM_COOLDOWN_MINUTES,
+    },
+    jobs: {
+      isEnabled: result.data.JOBS_ENABLED === 'true',
+      alertsCron: result.data.ALERTS_CRON,
+      cleanupCron: result.data.CLEANUP_CRON,
+    },
   });
 }
 

@@ -1,0 +1,15 @@
+# These files never enter the image. Secrets come as variables when a container starts.
+.env
+.env.*
+
+# Installed and built inside the image, for its own operating system
+**/node_modules
+**/dist
+**/coverage
+
+# Not needed to run the application
+.git
+.github
+docs
+**/tests
+*.md

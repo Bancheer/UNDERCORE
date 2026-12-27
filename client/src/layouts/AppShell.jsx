@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import styles from './AppShell.module.css';
 import { Sidebar } from './Sidebar.jsx';
@@ -15,6 +16,7 @@ const DESKTOP_MIN_WIDTH = 1024;
  */
 export function AppShell() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === 'true',
@@ -46,7 +48,9 @@ export function AppShell() {
       <div className={styles.workspace} inert={isDrawerOpen}>
         <Topbar user={user} onToggleNavigation={toggleNavigation} />
         <main className={styles.content}>
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

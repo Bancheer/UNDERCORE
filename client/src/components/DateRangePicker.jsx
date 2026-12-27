@@ -1,11 +1,6 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import {
-  DATE_PRESETS,
-  getFirstAvailableDay,
-  getRangeError,
-  resolveDateRange,
-} from '../utils/dateRange.js';
+import { DATE_PRESETS, getRangeError, resolveDateRange } from '../utils/dateRange.js';
 import { getToday } from '../utils/dates.js';
 import { formatDateRange } from '../utils/format.js';
 import { Button } from './Button.jsx';
@@ -66,7 +61,6 @@ export function DateRangePicker({ value, onChange }) {
 function CustomRange({ initialDates, onApply }) {
   const [draft, setDraft] = useState(initialDates);
   const error = getRangeError(draft);
-  const limits = { min: getFirstAvailableDay(), max: getToday() };
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -82,14 +76,14 @@ function CustomRange({ initialDates, onApply }) {
         label="From"
         type="date"
         value={draft.from}
-        {...limits}
+        max={getToday()}
         onChange={(event) => setDraft({ ...draft, from: event.target.value })}
       />
       <Input
         label="To"
         type="date"
         value={draft.to}
-        {...limits}
+        max={getToday()}
         error={error}
         onChange={(event) => setDraft({ ...draft, to: event.target.value })}
       />

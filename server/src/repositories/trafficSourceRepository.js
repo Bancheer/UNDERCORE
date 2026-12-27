@@ -2,12 +2,74 @@ import { pool } from '../config/database.js';
 import { requireOwnerId } from './campaignFilters.js';
 import { METRICS_SQL, TOTALS_SQL } from './metricsSql.js';
 
+const SOURCE_FIELDS = 'id, name, archived_at AS "archivedAt"';
+
 export async function findTrafficSourceById(client, id) {
   const { rows } = await client.query(
-    'SELECT id, archived_at AS "archivedAt" FROM traffic_sources WHERE id = $1',
+    `SELECT ${SOURCE_FIELDS} FROM traffic_sources WHERE id = $1`,
     [id],
   );
   return rows[0];
+}
+
+/** Reads a source and locks it until the transaction ends, see lockCampaigns(). */
+export async function lockTrafficSource(client, id) {
+  const { rows } = await client.query(
+    `SELECT ${SOURCE_FIELDS} FROM traffic_sources WHERE id = $1 FOR UPDATE`,
+    [id],
+  );
+  return rows[0];
+}
+
+/** Returns nothing if the name is already taken. */
+export async function insertTrafficSource(client, name) {
+  const { rows } = await client.query(
+    `INSERT INTO traffic_sources (name) VALUES ($1)
+     ON CONFLICT DO NOTHING
+     RETURNING ${SOURCE_FIELDS}`,
+    [name],
+  );
+  return rows[0];
+}
+
+export async function isSourceNameTaken(client, name, exceptId) {
+  const { rows } = await client.query(
+    `SELECT EXISTS (
+       SELECT FROM traffic_sources WHERE lower(name) = lower($1) AND id <> $2
+     ) AS "isTaken"`,
+    [name, exceptId],
+  );
+  return rows[0].isTaken;
+}
+
+export async function renameTrafficSource(client, id, name) {
+  const { rows } = await client.query(
+    `UPDATE traffic_sources SET name = $2, updated_at = now()
+     WHERE id = $1
+     RETURNING ${SOURCE_FIELDS}`,
+    [id, name],
+  );
+  return rows[0];
+}
+
+export async function setSourceArchived(client, id, isArchived) {
+  const { rows } = await client.query(
+    `UPDATE traffic_sources
+     SET archived_at = CASE WHEN $2 THEN now() END, updated_at = now()
+     WHERE id = $1
+     RETURNING ${SOURCE_FIELDS}`,
+    [id, isArchived],
+  );
+  return rows[0];
+}
+
+/** Names for the filters and forms, without statistics. */
+export async function listSourceNames() {
+  const { rows } = await pool.query(
+    `SELECT id, name, archived_at IS NOT NULL AS "isArchived"
+     FROM traffic_sources ORDER BY lower(name)`,
+  );
+  return rows;
 }
 
 /**

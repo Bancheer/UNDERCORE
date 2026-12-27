@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
 import { onSessionEnd } from '../services/apiClient.js';
-import { getCurrentUser, login, logout } from '../services/authService.js';
+import {
+  getCurrentUser,
+  login,
+  logout,
+  updatePreferences,
+} from '../services/authService.js';
+import { setTimeZone } from '../utils/format.js';
 import { AuthContext } from './AuthContext.js';
 
+const THEME_STORAGE_KEY = 'undercore.theme';
 const LOADING = { status: 'loading', user: null };
 const SIGNED_OUT = { status: 'signedOut', user: null };
+
+/** The theme of the last user here, for the moments when nobody is signed in yet. */
+function readSavedTheme() {
+  return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+}
 
 /**
  * Knows who is signed in. JavaScript cannot read the session cookie, so after opening the
@@ -15,6 +27,13 @@ const SIGNED_OUT = { status: 'signedOut', user: null };
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(LOADING);
   const [requestNumber, setRequestNumber] = useState(0);
+  const theme = session.user?.preferences.theme ?? readSavedTheme();
+
+  useEffect(() => {
+    // themes.css reacts to this attribute on the <html> element.
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,7 +41,7 @@ export function AuthProvider({ children }) {
     async function loadUser() {
       try {
         const user = await getCurrentUser({ signal: controller.signal });
-        setSession({ status: 'signedIn', user });
+        setUser(user);
       } catch (error) {
         if (controller.signal.aborted) {
           return;
@@ -55,7 +74,28 @@ export function AuthProvider({ children }) {
   }
 
   function setUser(user) {
+    setTimeZone(user.preferences.timezone);
     setSession({ status: 'signedIn', user });
+  }
+
+  function applyPreferences(preferences) {
+    setTimeZone(preferences.timezone);
+    // The session can end while a request is on its way. It must not come back to life.
+    setSession((current) =>
+      current.user ? { ...current, user: { ...current.user, preferences } } : current,
+    );
+  }
+
+  /** Shows the change at once, without waiting for the server, and undoes it on an error. */
+  async function changePreferences(changes) {
+    const previous = session.user.preferences;
+    applyPreferences({ ...previous, ...changes });
+    try {
+      await updatePreferences(changes);
+    } catch (error) {
+      applyPreferences(previous);
+      throw error;
+    }
   }
 
   async function signIn(credentials) {
@@ -68,7 +108,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext value={{ ...session, signIn, signOut, reload, setUser }}>
+    <AuthContext
+      value={{ ...session, signIn, signOut, reload, setUser, changePreferences }}
+    >
       {children}
     </AuthContext>
   );

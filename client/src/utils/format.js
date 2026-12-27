@@ -116,13 +116,36 @@ export function formatDateRange({ from, to }) {
   return `${sameYear ? formatShortDate(from) : formatDate(from)} – ${formatDate(to)}`;
 }
 
+function createMomentFormatter(timeZone) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+  });
+}
+
+let momentFormatter = createMomentFormatter('UTC');
+
+/**
+ * The time zone of the user, for moments such as "last login". Days of statistics always
+ * stay in UTC: otherwise two people would see different totals for the same day.
+ */
+export function setTimeZone(timeZone) {
+  try {
+    momentFormatter = createMomentFormatter(timeZone);
+  } catch {
+    // An older browser may not know a zone that the server accepted
+    momentFormatter = createMomentFormatter('UTC');
+  }
+}
+
 /** "Dec 25, 14:32 UTC" for a full moment of time such as "2026-12-25T14:32:08Z" */
 export function formatDateTime(isoTime) {
-  return formatOrDash(
-    isoTime,
-    (time) =>
-      `${formatShortDate(time)}, ${new Date(time).toISOString().slice(11, 16)} UTC`,
-  );
+  return formatOrDash(isoTime, (time) => momentFormatter.format(new Date(time)));
 }
 
 /** "CMP-00482" */

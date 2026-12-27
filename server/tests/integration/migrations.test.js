@@ -37,6 +37,7 @@ describe('migrations', () => {
       'notifications',
       'schema_migrations',
       'synchronization_logs',
+      'telegram_messages',
       'traffic_sources',
       'user_preferences',
       'users',

@@ -8,11 +8,7 @@ import {
   formatSignedPercent,
 } from '../../utils/format.js';
 
-/*
- * Columns that repeat from table to table.
- * render:   what the table shows.
- * getValue: the raw value for CSV, without "$" and "%", so Excel can count with it.
- */
+/* Columns that repeat from table to table. */
 
 export function numberColumn(key, label, format) {
   return {
@@ -21,12 +17,11 @@ export function numberColumn(key, label, format) {
     isNumeric: true,
     isSortable: true,
     render: (row) => format(row[key]),
-    getValue: (row) => row[key],
   };
 }
 
-export function textColumn(key, label, getValue = (row) => row[key]) {
-  return { key, label, isSortable: true, render: getValue, getValue };
+export function textColumn(key, label, render = (row) => row[key]) {
+  return { key, label, isSortable: true, render };
 }
 
 /** A change against the previous period, colored when growth is good. */

@@ -78,6 +78,12 @@ export async function updateStatistics(user, id, changes) {
     assertFunnel(values);
     const statistics = await statisticsRepository.updateStatistics(client, id, values);
 
+    // Number(), because the database stores "5" as "5.0000"
+    const isChanged = ([field, value]) => Number(existing[field]) !== Number(value);
+    if (!Object.entries(changes).some(isChanged)) {
+      return statistics;
+    }
+
     await insertCampaignActivity(client, {
       userId: user.id,
       action: 'edited statistics',

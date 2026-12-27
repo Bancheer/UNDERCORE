@@ -1,6 +1,6 @@
 import * as campaignService from '../services/campaignService.js';
 import * as statisticsService from '../services/statisticsService.js';
-import { sendSuccess } from '../utils/response.js';
+import { sendCsv, sendSuccess } from '../utils/response.js';
 
 /*
  * A controller translates between HTTP and services: takes checked values from
@@ -10,6 +10,16 @@ import { sendSuccess } from '../utils/response.js';
 export async function listCampaigns(req, res) {
   const { rows, meta } = await campaignService.listCampaigns(req.user, req.valid.query);
   sendSuccess(res, rows, { meta });
+}
+
+export async function exportCampaigns(req, res) {
+  const { query } = req.valid;
+  const csv = await campaignService.exportCampaigns(req.user, query);
+  sendCsv(res, `undercore-campaigns_${query.from}_${query.to}.csv`, csv);
+}
+
+export async function getOptions(req, res) {
+  sendSuccess(res, await campaignService.getCampaignOptions(req.user));
 }
 
 export async function getCampaign(req, res) {

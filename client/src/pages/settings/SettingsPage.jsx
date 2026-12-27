@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button } from '../../components/Button.jsx';
 import { Checkbox } from '../../components/Checkbox.jsx';
 import { DetailList } from '../../components/DetailList.jsx';
@@ -13,15 +12,11 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { useDataRefresh } from '../../hooks/useDataRefresh.js';
 import { useForm } from '../../hooks/useForm.js';
 import { useNotify } from '../../hooks/useNotify.js';
+import { usePreferences } from '../../hooks/usePreferences.js';
 import { useRequest } from '../../hooks/useRequest.js';
-import { useTheme } from '../../hooks/useTheme.js';
 import { getSettings, saveAlerts } from '../../services/adminService.js';
 import { changePassword, updateProfile } from '../../services/authService.js';
-import {
-  DATE_PRESETS,
-  readDefaultRange,
-  saveDefaultRange,
-} from '../../utils/dateRange.js';
+import { DATE_PRESETS } from '../../utils/dateRange.js';
 import styles from './SettingsPage.module.css';
 
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', repeatedPassword: '' };
@@ -30,7 +25,7 @@ const ALERT_RULES = [
   { name: 'negativeProfit', label: 'A campaign lost money yesterday' },
   { name: 'budgetExceeded', label: 'A campaign exceeded its daily budget' },
   { name: 'lowRoi', label: 'ROI of a campaign is below the threshold' },
-  { name: 'syncResult', label: 'A synchronization completed or failed' },
+  { name: 'syncResult', label: 'Scheduled synchronization broke or works again' },
 ];
 
 export function SettingsPage() {
@@ -160,7 +155,7 @@ function AlertsPanel({ alerts }) {
   const { refresh } = useDataRefresh();
   const notify = useNotify();
   const form = useForm({
-    initialValues: alerts,
+    initialValues: { ...alerts, minRoi: String(alerts.minRoi) },
     validate: ({ minRoi }) =>
       /^-?\d{1,3}$/.test(minRoi)
         ? {}
@@ -195,10 +190,15 @@ function AlertsPanel({ alerts }) {
   );
 }
 
-/** Saved in the browser at once, so there is no Save button. */
+/** Browsers name zones differently, so the saved one may be missing from their list. */
+function getTimeZoneOptions(savedZone) {
+  const zones = new Set(['UTC', savedZone, ...Intl.supportedValuesOf('timeZone')]);
+  return [...zones].map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
+}
+
+/** Every choice is saved at once, so there is no Save button. */
 function DisplayPanel() {
-  const { theme, toggleTheme } = useTheme();
-  const [defaultRange, setDefaultRange] = useState(readDefaultRange);
+  const { preferences, savePreferences } = usePreferences();
 
   return (
     <Panel label="04" title="Display">
@@ -209,22 +209,25 @@ function DisplayPanel() {
             { value: 'dark', label: 'Dark' },
             { value: 'light', label: 'Light' },
           ]}
-          value={theme}
-          onChange={toggleTheme}
+          value={preferences.theme}
+          onChange={(event) => savePreferences({ theme: event.target.value })}
         />
         <Select
           label="Overview opens with"
           options={DATE_PRESETS}
-          value={defaultRange}
-          onChange={(event) => {
-            saveDefaultRange(event.target.value);
-            setDefaultRange(event.target.value);
-          }}
+          value={preferences.defaultDateRange}
+          onChange={(event) => savePreferences({ defaultDateRange: event.target.value })}
+        />
+        <Select
+          label="Time zone of events"
+          options={getTimeZoneOptions(preferences.timezone)}
+          value={preferences.timezone}
+          onChange={(event) => savePreferences({ timezone: event.target.value })}
         />
       </div>
       <DetailList
         items={[
-          { label: 'Reporting timezone', value: 'UTC' },
+          { label: 'Days of statistics', value: 'UTC' },
           { label: 'Currency', value: 'USD' },
         ]}
       />

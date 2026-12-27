@@ -28,6 +28,13 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl,
       JWT_SECRET: 'only-for-tests-only-for-tests-only-for-tests',
       APP_ORIGIN: 'http://localhost:5173',
+      // Tests start the mock service themselves. The port depends on the process, so two
+      // runs at the same time do not take it from each other.
+      MOCK_API_URL: `http://127.0.0.1:${20_000 + (process.pid % 10_000)}`,
+      MOCK_API_KEY: 'test-key',
+      // Tests never reach the real Telegram: the address belongs to this computer
+      TELEGRAM_API_URL: `http://127.0.0.1:${10_000 + (process.pid % 10_000)}`,
+      TELEGRAM_BOT_TOKEN: '1:test-token',
     },
   },
 });

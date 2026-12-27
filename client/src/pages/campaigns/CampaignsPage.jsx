@@ -32,18 +32,19 @@ import { useRequest } from '../../hooks/useRequest.js';
 import {
   archiveCampaigns,
   duplicateCampaign,
+  exportCampaigns,
   getFilterOptions,
   listCampaigns,
   restoreCampaign,
   setCampaignStatus,
 } from '../../services/campaignService.js';
 import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
+import { downloadFile } from '../../utils/downloadFile.js';
 import { parsePage } from '../../utils/parsePage.js';
 import { CAMPAIGN_COLUMNS } from './campaignColumns.jsx';
 import { CampaignFormModal } from './CampaignFormModal.jsx';
 import styles from './CampaignsPage.module.css';
 import { DebouncedSearch } from '../../components/DebouncedSearch.jsx';
-import { exportCampaigns } from './exportCampaigns.js';
 
 const PAGE_SIZE = 20;
 const EMPTY_FILTERS = {
@@ -113,8 +114,11 @@ export function CampaignsPage() {
 
   async function handleExport() {
     try {
-      const count = await exportCampaigns(query);
-      notify(`Exported campaigns: ${count}`);
+      downloadFile(
+        `undercore-campaigns_${query.from}_${query.to}.csv`,
+        await exportCampaigns(query),
+      );
+      notify('The file is saved');
     } catch (exportError) {
       notify(exportError.message, 'error');
     }

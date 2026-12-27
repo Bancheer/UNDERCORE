@@ -1,3 +1,4 @@
+import { explainError } from '../services/apiClient.js';
 import { useDataRefresh } from './useDataRefresh.js';
 import { useNotify } from './useNotify.js';
 
@@ -15,7 +16,7 @@ export function useAction() {
       notify(message);
       refresh();
     } catch (error) {
-      notify(error.message, 'error');
+      notify(explainError(error), 'error');
     }
   };
 }

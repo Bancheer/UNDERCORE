@@ -253,21 +253,24 @@ function getAlerts({ row, budgetCents }, day) {
     alerts.push({
       type: 'negative_profit',
       title: 'Negative profit',
-      message: `${row.name}: loss of $${centsToMoney(-profitCents)}`,
+      message: row.name,
+      value: centsToMoney(profitCents),
     });
   } else if (roi !== null && roi < MIN_ROI_PERCENT) {
     // A loss is reported above, a second message about the same day adds nothing.
     alerts.push({
       type: 'low_roi',
       title: `ROI below ${MIN_ROI_PERCENT}%`,
-      message: `${row.name}: ROI ${roi.toFixed(1)}%`,
+      message: row.name,
+      value: roi.toFixed(2),
     });
   }
   if (spendCents > budgetCents) {
     alerts.push({
       type: 'budget_exceeded',
       title: 'Daily budget exceeded',
-      message: `${row.name}: $${centsToMoney(spendCents - budgetCents)} over the budget`,
+      message: row.name,
+      value: centsToMoney(spendCents - budgetCents),
     });
   }
   return alerts;
@@ -300,16 +303,22 @@ function createNotifications(campaigns, statistics, today) {
 }
 
 function createSyncNotifications(syncLogs) {
-  return syncLogs.map((log) => {
+  // Only a change is news: the failure itself and the first success after it
+  const changes = syncLogs.filter(
+    (log, index) => index > 0 && log.status !== syncLogs[index - 1].status,
+  );
+
+  return changes.map((log) => {
     const isFailed = log.status === 'failed';
     return {
       user_id: ADMIN_ID,
       campaign_id: null,
       type: isFailed ? 'sync_failed' : 'sync_completed',
-      title: isFailed ? 'Synchronization failed' : 'Synchronization completed',
+      title: isFailed ? 'Synchronization failed' : 'Synchronization works again',
       message: isFailed
         ? `Mock statistics API: ${log.error_message}`
-        : `Mock statistics API: ${log.records_processed} campaigns updated`,
+        : 'Mock statistics API',
+      value: null,
       dedupe_key: `sync:mock:${log.started_at}`,
       read_at: null,
       created_at: log.finished_at,

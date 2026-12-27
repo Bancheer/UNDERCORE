@@ -50,10 +50,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.facts .demo {
-  color: var(--warning);
-}
-
 .controls {
   display: flex;
   align-items: center;

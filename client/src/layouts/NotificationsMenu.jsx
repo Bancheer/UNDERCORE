@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { Dropdown } from '../components/Dropdown.jsx';
 import { IconButton } from '../components/IconButton.jsx';
 import { NotificationValue } from '../components/NotificationValue.jsx';
+import { getNotificationLink } from '../constants/notifications.js';
 import { useRequest } from '../hooks/useRequest.js';
 import { listNotifications } from '../services/adminService.js';
 import { formatDateTime } from '../utils/format.js';
@@ -43,7 +44,7 @@ export function NotificationsMenu({ icon }) {
               <li key={item.id}>
                 <Link
                   className={styles.item}
-                  to={item.campaignId ? `/campaigns/${item.campaignId}` : '/integrations'}
+                  to={getNotificationLink(item)}
                   onClick={close}
                 >
                   <span className={styles.row}>
@@ -52,7 +53,7 @@ export function NotificationsMenu({ icon }) {
                       <NotificationValue item={item} />
                     </span>
                   </span>
-                  <span className={styles.campaign}>{item.text}</span>
+                  <span className={styles.campaign}>{item.message}</span>
                   <span className="tech-label">{formatDateTime(item.createdAt)}</span>
                 </Link>
               </li>

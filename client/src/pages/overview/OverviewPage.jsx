@@ -1,5 +1,7 @@
 import { Download, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { ActivityList } from '../../components/ActivityList.jsx';
 import { Button } from '../../components/Button.jsx';
 import { ChartPanel } from '../../components/ChartPanel.jsx';
 import { DateRangePicker } from '../../components/DateRangePicker.jsx';
@@ -7,30 +9,30 @@ import { EmptyState } from '../../components/EmptyState.jsx';
 import { FilterBar } from '../../components/FilterBar.jsx';
 import { LoadError } from '../../components/LoadError.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { Panel } from '../../components/Panel.jsx';
 import { Select } from '../../components/Select.jsx';
 import { COUNTRIES } from '../../constants/campaigns.js';
+import { useAuth } from '../../hooks/useAuth.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
-import { getFilterOptions } from '../../services/campaignService.js';
+import { listActivity } from '../../services/adminService.js';
+import { exportCampaigns, getFilterOptions } from '../../services/campaignService.js';
 import {
   getDashboardChart,
   getDashboardSummary,
   getSourceDistribution,
 } from '../../services/dashboardService.js';
-import {
-  DEFAULT_RANGE_FILTERS,
-  readDefaultRange,
-  resolveDateRange,
-} from '../../utils/dateRange.js';
+import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
 import { getToday } from '../../utils/dates.js';
+import { downloadFile } from '../../utils/downloadFile.js';
 import { formatDateRange, formatInteger } from '../../utils/format.js';
-import { exportCampaigns } from '../campaigns/exportCampaigns.js';
-import { CampaignPanel } from './CampaignPanel.jsx';
+import { CampaignPanel } from '../shared/CampaignPanel.jsx';
 import { KpiGrid } from '../shared/KpiGrid.jsx';
+import { SourcePanel } from '../shared/SourcePanel.jsx';
 import styles from './OverviewPage.module.css';
-import { SourcePanel } from './SourcePanel.jsx';
 
+const ACTIVITY_LIMIT = 6;
 const EMPTY_FILTERS = { sourceId: '', country: '', userId: '' };
 
 function getComparisonText(summary, range) {
@@ -39,7 +41,7 @@ function getComparisonText(summary, range) {
   }
   const comparison = summary.changes
     ? `Compared with ${formatDateRange(summary.previousRange)}`
-    : 'No comparison: the previous period is outside the 90 days of history';
+    : 'No comparison: the previous period has no full history';
 
   return range.to === getToday()
     ? `${comparison}. Today is not finished yet`
@@ -47,10 +49,11 @@ function getComparisonText(summary, range) {
 }
 
 export function OverviewPage() {
+  const { user } = useAuth();
   const [filters, setFilters] = useQueryFilters({
     ...EMPTY_FILTERS,
     ...DEFAULT_RANGE_FILTERS,
-    range: readDefaultRange(),
+    range: user.preferences.defaultDateRange,
   });
   const notify = useNotify();
 
@@ -67,8 +70,9 @@ export function OverviewPage() {
 
   async function handleExport() {
     try {
-      const count = await exportCampaigns({ ...query, sort: 'profit', order: 'desc' });
-      notify(`Exported campaigns: ${count}`);
+      const file = await exportCampaigns({ ...query, sort: 'profit', order: 'desc' });
+      downloadFile(`undercore-campaigns_${range.from}_${range.to}.csv`, file);
+      notify('The file is saved');
     } catch (error) {
       notify(error.message, 'error');
     }
@@ -176,9 +180,33 @@ export function OverviewPage() {
           <SourcePanel sources={sources.data} fallback={getFallback(sources)} />
         </div>
         <div className={styles.wide}>
-          <CampaignPanel query={query} />
+          <CampaignPanel label="04" query={query} />
+        </div>
+        <div className={styles.wide}>
+          <RecentActivity isAdmin={user.role === 'admin'} />
         </div>
       </div>
     </>
+  );
+}
+
+/** The latest changes. They do not depend on the period above. */
+function RecentActivity({ isAdmin }) {
+  const { data: activity, error } = useRequest(listActivity, { limit: ACTIVITY_LIMIT });
+
+  return (
+    <Panel
+      label="05"
+      title="Recent activity"
+      actions={isAdmin && <Link to="/activity-logs">All activity</Link>}
+    >
+      {error && <LoadError error={error} />}
+      <ActivityList items={activity?.data ?? []} hasObjects />
+      {activity?.data.length === 0 && (
+        <EmptyState label="0 records" title="Nothing has changed yet">
+          Edits, status changes and notes will appear here.
+        </EmptyState>
+      )}
+    </Panel>
   );
 }
