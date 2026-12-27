@@ -1,8 +1,23 @@
-# Optional local PostgreSQL. The credentials are for local development only,
-# and the port is published on this computer only (127.0.0.1).
+# Local development only. Two ways to use this file:
+#   docker compose up -d                          only PostgreSQL, the code runs with npm
+#   docker compose --profile app up --build       the whole application as in production
 name: undercore
 
+x-app: &app
+  build: .
+  image: undercore
+  profiles: [app]
+  environment:
+    # Inside Docker the name of a service is its address, so it is "postgres"
+    DATABASE_URL: postgresql://undercore:undercore_dev@postgres:5432/undercore_dev
+    # Docker Compose reads it from .env. When it is empty, the server refuses to start
+    JWT_SECRET: ${JWT_SECRET:-}
+    APP_ORIGIN: http://localhost:8080
+    PORT: 3000
+
 services:
+  # The credentials are for this computer only, and the port is published
+  # on this computer only (127.0.0.1).
   postgres:
     image: postgres:16-alpine
     environment:
@@ -20,6 +35,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Runs once before the application, like the pre-deploy command on Railway
+  migrate:
+    <<: *app
+    command: ['node', 'server/database/cli.js', 'migrate']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      - '127.0.0.1:8080:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
