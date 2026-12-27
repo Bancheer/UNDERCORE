@@ -21,8 +21,9 @@ export function AssignModal({ user, onAssign, onClose }) {
   });
   const [selectedIds, setSelectedIds] = useState([]);
 
+  // Archived campaigns are here too: otherwise a person who left would keep them forever
   const campaigns = (result?.data ?? []).filter(
-    (item) => item.assignedUser.id !== user.id && item.status !== 'archived',
+    (item) => item.assignedUser.id !== user.id,
   );
 
   function toggle(id) {
@@ -48,7 +49,10 @@ export function AssignModal({ user, onAssign, onClose }) {
                 checked={selectedIds.includes(campaign.id)}
                 onChange={() => toggle(campaign.id)}
               />
-              <span className={styles.owner}>{campaign.assignedUser.name}</span>
+              <span className={styles.owner}>
+                {campaign.assignedUser.name}
+                {campaign.status === 'archived' && ' / archived'}
+              </span>
             </li>
           ))}
           {error && <li className={styles.row}>{error.message}</li>}

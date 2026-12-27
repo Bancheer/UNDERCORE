@@ -14,6 +14,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A text for the user. "The request contains invalid data" alone does not help, so the
+ * reasons are shown instead of it. A form shows them next to its fields.
+ */
+export function explainError({ message, details = [] }) {
+  return details.length > 0 ? details.map((item) => item.message).join('. ') : message;
+}
+
 let handleSessionEnd = () => {};
 
 /** AuthProvider puts its function here, to learn from any request that the session ended. */

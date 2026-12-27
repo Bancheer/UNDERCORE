@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { explainError } from '../services/apiClient.js';
 
 /** details of the API: [{ field, message }]. Only fields that the form really has. */
 function getFieldErrors({ details = [] }, values) {
@@ -54,7 +55,7 @@ export function useForm({ initialValues, validate, save }) {
       const fieldErrors = getFieldErrors(error, values);
       setErrors(fieldErrors);
       if (Object.keys(fieldErrors).length === 0) {
-        setSubmitError(error.message);
+        setSubmitError(explainError(error));
       }
     }
     setIsSaving(false);

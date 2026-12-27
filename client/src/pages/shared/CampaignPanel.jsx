@@ -36,7 +36,8 @@ export function CampaignPanel({ label, query }) {
   } = useRequest(listCampaigns, { ...query, ...view, limit: PAGE_SIZE });
 
   function changeView(changes) {
-    setView({ ...view, page: 1, ...changes });
+    // The search reports with a delay, and "view" may be older than the last sorting
+    setView((current) => ({ ...current, page: 1, ...changes }));
   }
 
   function handlePerformanceChange(performance) {

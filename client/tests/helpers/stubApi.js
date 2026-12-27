@@ -144,7 +144,7 @@ export function stubApi(answers = {}) {
 
     const known = all[request.name];
     if (!known) throw new Error(`No answer for ${request.name}`);
-    const answer = typeof known === 'function' ? known(request) : known;
+    const answer = await (typeof known === 'function' ? known(request) : known);
     if (answer instanceof Error) throw answer;
     return answer.body
       ? Response.json(answer.body, { status: answer.status })
