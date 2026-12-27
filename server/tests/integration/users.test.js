@@ -170,6 +170,15 @@ describe('PATCH /users/:id', () => {
     await update(999, { fullName: 'Nobody' }).expect(404);
   });
 
+  it('gives an email to one user when two ask for it at once', async () => {
+    const email = 'same@example.com';
+    const responses = await Promise.all([
+      update(BUYER, { email }),
+      update(OTHER_BUYER, { email }),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+  });
+
   it('leaves one administrator when two deactivate each other at once', async () => {
     await update(OTHER_BUYER, { role: 'admin' }).expect(200);
 

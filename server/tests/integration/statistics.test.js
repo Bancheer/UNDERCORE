@@ -116,6 +116,13 @@ describe('PATCH /statistics/:id', () => {
     expect(await readActivity()).toMatchObject([{ action: 'edited statistics' }]);
   });
 
+  it('does not write to the log when the numbers stay the same', async () => {
+    const id = await insertStatistics(campaignId, DAY, [100, 10, 1, '5', '6'], 'manual');
+    await api.patch(`/api/v1/statistics/${id}`).send({ spend: '5', clicks: 10 });
+
+    expect(await readActivity()).toEqual([]);
+  });
+
   it('checks the new number together with the stored ones', async () => {
     const id = await insertStatistics(campaignId, DAY, [100, 10, 1, '5', '6'], 'manual');
     const response = await api.patch(`/api/v1/statistics/${id}`).send({ clicks: 101 });
