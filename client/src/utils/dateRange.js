@@ -1,4 +1,8 @@
-import { addDays, getPresetRange, getToday, HISTORY_DAYS } from './dates.js';
+import { countDays, getPresetRange, getToday } from './dates.js';
+
+/** The same limits as in server/src/validators/common.js. */
+const FIRST_DAY = '2000-01-01';
+const MAX_RANGE_DAYS = 366;
 
 export const DATE_PRESETS = [
   { value: 'today', label: 'Today' },
@@ -22,10 +26,6 @@ export function saveDefaultRange(range) {
   localStorage.setItem(RANGE_STORAGE_KEY, range);
 }
 
-export function getFirstAvailableDay(today = getToday()) {
-  return addDays(today, 1 - HISTORY_DAYS);
-}
-
 /** Returns a message for the user, or null when the custom range is correct. */
 export function getRangeError({ from, to }, today = getToday()) {
   const isDate = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !isNaN(Date.parse(text));
@@ -33,7 +33,10 @@ export function getRangeError({ from, to }, today = getToday()) {
   if (!isDate(from) || !isDate(to)) return 'Enter both dates';
   if (from > to) return 'The start date is after the end date';
   if (to > today) return 'The end date is in the future';
-  if (from < getFirstAvailableDay(today)) return 'Data is available for 90 days only';
+  if (from < FIRST_DAY) return 'The start date is too early';
+  if (countDays({ from, to }) > MAX_RANGE_DAYS) {
+    return `The period cannot be longer than ${MAX_RANGE_DAYS} days`;
+  }
   return null;
 }
 

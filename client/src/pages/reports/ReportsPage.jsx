@@ -19,9 +19,9 @@ import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { getFilterOptions } from '../../services/campaignService.js';
-import { getReport } from '../../services/dashboardService.js';
-import { buildCsv, downloadCsv } from '../../utils/csv.js';
+import { exportReport, getReport } from '../../services/dashboardService.js';
 import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
+import { downloadFile } from '../../utils/downloadFile.js';
 import { formatDate } from '../../utils/format.js';
 import { changeColumn, METRIC_COLUMNS, textColumn } from '../shared/metricColumns.jsx';
 import styles from './ReportsPage.module.css';
@@ -77,17 +77,15 @@ export function ReportsPage() {
     order: filters.order || 'desc',
   };
   const { sourceId, country, vertical, userId } = filters;
-  const {
-    data: report,
-    error,
-    isLoading,
-  } = useRequest(getReport, {
+  const query = {
     ...range,
     ...{ sourceId, country, vertical, userId },
     groupBy: group.value,
-    sort: sort.key,
+    // The number of a period sorts better than its name
+    sort: group.isTime && sort.key === 'name' ? 'id' : sort.key,
     order: sort.order,
-  });
+  };
+  const { data: report, error, isLoading } = useRequest(getReport, query);
   const { data: options } = useRequest(getFilterOptions);
   // While a new grouping is loading, "report" still holds rows of the old one.
   const data = report?.groupBy === group.value ? report : null;
@@ -113,12 +111,16 @@ export function ReportsPage() {
     );
   }
 
-  function handleExport() {
-    downloadCsv(
-      `undercore-report-${group.value}_${range.from}_${range.to}.csv`,
-      buildCsv(columns, [...data.rows, { ...data.totals, name: 'Total' }]),
-    );
-    notify(`Exported rows: ${data.rows.length} and the total`);
+  /** The file has the same rows, order and visible columns as the table. */
+  async function handleExport() {
+    const visibleKeys = columns.slice(1).map((column) => column.key);
+    try {
+      const file = await exportReport({ ...query, columns: visibleKeys });
+      downloadFile(`undercore-report-${group.value}_${range.from}_${range.to}.csv`, file);
+      notify('The file is saved');
+    } catch (exportError) {
+      notify(exportError.message, 'error');
+    }
   }
 
   const bindFilter = (name) => ({

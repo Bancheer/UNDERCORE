@@ -12,7 +12,7 @@ import { COUNTRIES } from '../../constants/campaigns.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
-import { getFilterOptions } from '../../services/campaignService.js';
+import { exportCampaigns, getFilterOptions } from '../../services/campaignService.js';
 import {
   getDashboardChart,
   getDashboardSummary,
@@ -24,8 +24,8 @@ import {
   resolveDateRange,
 } from '../../utils/dateRange.js';
 import { getToday } from '../../utils/dates.js';
+import { downloadFile } from '../../utils/downloadFile.js';
 import { formatDateRange, formatInteger } from '../../utils/format.js';
-import { exportCampaigns } from '../campaigns/exportCampaigns.js';
 import { CampaignPanel } from './CampaignPanel.jsx';
 import { KpiGrid } from '../shared/KpiGrid.jsx';
 import styles from './OverviewPage.module.css';
@@ -39,7 +39,7 @@ function getComparisonText(summary, range) {
   }
   const comparison = summary.changes
     ? `Compared with ${formatDateRange(summary.previousRange)}`
-    : 'No comparison: the previous period is outside the 90 days of history';
+    : 'No comparison: the previous period has no full history';
 
   return range.to === getToday()
     ? `${comparison}. Today is not finished yet`
@@ -67,8 +67,9 @@ export function OverviewPage() {
 
   async function handleExport() {
     try {
-      const count = await exportCampaigns({ ...query, sort: 'profit', order: 'desc' });
-      notify(`Exported campaigns: ${count}`);
+      const file = await exportCampaigns({ ...query, sort: 'profit', order: 'desc' });
+      downloadFile(`undercore-campaigns_${range.from}_${range.to}.csv`, file);
+      notify('The file is saved');
     } catch (error) {
       notify(error.message, 'error');
     }

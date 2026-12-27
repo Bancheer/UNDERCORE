@@ -1,70 +1,19 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../src/App.jsx';
-import { AppProviders } from '../src/context/AppProviders.jsx';
-import { resetDemoData } from '../src/mocks/demoStore.js';
-
-const ADMIN = {
-  id: 1,
-  fullName: 'Alex Morgan',
-  email: 'demo@undercore.example',
-  role: 'admin',
-};
-const BUYER = {
-  id: 2,
-  fullName: 'Nina Kovac',
-  email: 'nina@undercore.example',
-  role: 'media_buyer',
-};
-const WAIT = { timeout: 5000 };
-
-const ok = (data) => ({ status: 200, body: { success: true, data } });
-const fail = (status, code, message = 'Failed', details) => ({
-  status,
-  body: { success: false, error: { code, message, details } },
-});
-const NO_SESSION = fail(401, 'UNAUTHENTICATED');
-const NO_CONTENT = { status: 204 };
-
-/** answers: { 'POST /auth/login': answer }. An answer can also be an Error. */
-function stubApi(answers) {
-  const all = {
-    'GET /health': ok({ version: '0.1.0', uptimeSeconds: 1 }),
-    'GET /ready': ok({ status: 'ready' }),
-    ...answers,
-  };
-  const fetchMock = vi.fn(async (url, { method }) => {
-    const answer = all[`${method} ${url.replace('/api/v1', '')}`];
-    if (answer instanceof Error) throw answer;
-    return answer.body
-      ? Response.json(answer.body, { status: answer.status })
-      : new Response(null, { status: answer.status });
-  });
-  vi.stubGlobal('fetch', fetchMock);
-  return { all, fetchMock };
-}
-
-function openApp(path) {
-  render(
-    <AppProviders>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </AppProviders>,
-  );
-}
-
-const findHeading = (name) => screen.findByRole('heading', { level: 1, name }, WAIT);
-const type = (label, value) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
-
-beforeEach(() => resetDemoData());
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { click, findHeading, openApp, type, WAIT } from './helpers/render.jsx';
+import {
+  ADMIN,
+  BUYER,
+  fail,
+  NO_CONTENT,
+  NO_SESSION,
+  ok,
+  stubApi,
+} from './helpers/stubApi.js';
 
 describe('login', () => {
   it('asks to sign in and then opens the page that was requested', async () => {
-    const { fetchMock } = stubApi({
+    const { requests } = stubApi({
       'GET /auth/me': NO_SESSION,
       'POST /auth/login': ok(ADMIN),
     });
@@ -78,8 +27,8 @@ describe('login', () => {
     click('Sign in');
 
     expect(await findHeading('Campaigns')).toBeInTheDocument();
-    const [, options] = fetchMock.mock.calls.find(([url]) => url.endsWith('/login'));
-    expect(JSON.parse(options.body)).toEqual({
+    const { body } = requests.find((request) => request.name === 'POST /auth/login');
+    expect(body).toEqual({
       email: ADMIN.email,
       password: 'secret password',
       remember: true,
@@ -87,12 +36,12 @@ describe('login', () => {
   });
 
   it('checks the fields before sending anything', async () => {
-    const { fetchMock } = stubApi({ 'GET /auth/me': NO_SESSION });
+    const { requests } = stubApi({ 'GET /auth/me': NO_SESSION });
     openApp('/login');
     click('Sign in');
 
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/auth/me']);
+    expect(requests.map((request) => request.name)).toEqual(['GET /auth/me']);
     await findHeading('Sign in');
   });
 
@@ -192,18 +141,6 @@ describe('roles', () => {
       expect(await findHeading('No access')).toBeInTheDocument();
     },
   );
-
-  it('shows a media buyer only their own campaigns', async () => {
-    stubApi({ 'GET /auth/me': ok(BUYER) });
-    openApp('/campaigns');
-    await findHeading('Campaigns');
-
-    const table = await screen.findByRole('table', undefined, WAIT);
-    await waitFor(() =>
-      expect(within(table).getAllByText('Nina Kovac')[0]).toBeVisible(),
-    );
-    expect(within(table).queryByText('Tom Becker')).toBeNull();
-  });
 });
 
 describe('settings', () => {
@@ -256,5 +193,22 @@ describe('settings', () => {
 
     expect(await findHeading('Sign in')).toBeInTheDocument();
     expect(screen.getByText('Your session has ended. Sign in again.')).toBeVisible();
+  });
+});
+
+describe('notification rules', () => {
+  it('sends the threshold as a number', async () => {
+    const { requests } = stubApi({
+      'GET /auth/me': ok(BUYER),
+      'PATCH /settings/alerts': ({ body }) => ok(body),
+    });
+    openApp('/settings');
+    await screen.findByLabelText('ROI threshold, %', undefined, WAIT);
+    type('ROI threshold, %', '-5');
+    click('Save rules');
+
+    expect(await screen.findByText('Notification rules saved')).toBeInTheDocument();
+    const sent = requests.find((request) => request.name === 'PATCH /settings/alerts');
+    expect(sent.body).toMatchObject({ minRoi: -5, lowRoi: true });
   });
 });

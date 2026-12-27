@@ -52,7 +52,7 @@ export function NotificationsMenu({ icon }) {
                       <NotificationValue item={item} />
                     </span>
                   </span>
-                  <span className={styles.campaign}>{item.text}</span>
+                  <span className={styles.campaign}>{item.message}</span>
                   <span className="tech-label">{formatDateTime(item.createdAt)}</span>
                 </Link>
               </li>

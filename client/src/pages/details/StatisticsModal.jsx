@@ -2,10 +2,12 @@ import { FormModal } from '../../components/FormModal.jsx';
 import { Input } from '../../components/Input.jsx';
 import { useForm } from '../../hooks/useForm.js';
 import { addStatistics, updateStatistics } from '../../services/campaignService.js';
-import { getFirstAvailableDay } from '../../utils/dateRange.js';
-import { getToday } from '../../utils/dates.js';
+import { addDays, getToday } from '../../utils/dates.js';
 import { formatDate } from '../../utils/format.js';
 import { validateStatistics } from './validateStatistics.js';
+
+/** The server accepts manual data only for this many days, today included. */
+const MANUAL_DAYS = 90;
 
 /** Adds the numbers of one day, or edits them when "row" is given. */
 export function StatisticsModal({ campaignId, row, onSaved, onClose }) {
@@ -41,7 +43,7 @@ export function StatisticsModal({ campaignId, row, onSaved, onClose }) {
       <Input
         label="Date, UTC"
         type="date"
-        min={getFirstAvailableDay()}
+        min={addDays(getToday(), 1 - MANUAL_DAYS)}
         max={getToday()}
         disabled={Boolean(row)}
         {...bind('date')}

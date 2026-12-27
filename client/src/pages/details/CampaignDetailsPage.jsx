@@ -87,7 +87,7 @@ function CampaignDetails({ id }) {
     return (
       <>
         <PageHeader label="02 // Campaign" title="Campaign" />
-        {error.code === 'NOT_FOUND' ? (
+        {['NOT_FOUND', 'VALIDATION_ERROR'].includes(error.code) ? (
           <EmptyState label="Not found" title="This campaign does not exist">
             Check the ID or <Link to="/campaigns">open all campaigns</Link>.
           </EmptyState>
@@ -149,7 +149,13 @@ function CampaignDetails({ id }) {
             label="01"
             title="Daily performance"
             days={chart.data}
-            fallback={chart.data?.length === 0 ? noStatistics : null}
+            fallback={
+              chart.error ? (
+                <LoadError error={chart.error} />
+              ) : (
+                chart.data?.length === 0 && noStatistics
+              )
+            }
           />
         </PanelCell>
         <PanelCell span={4}>

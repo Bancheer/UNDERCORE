@@ -20,6 +20,7 @@ import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { listSources, setSourceArchived } from '../../services/adminService.js';
 import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
+import { sortRows } from '../../utils/sortRows.js';
 import { METRIC_COLUMNS, textColumn } from '../shared/metricColumns.jsx';
 import { SourceFormModal } from './SourceFormModal.jsx';
 
@@ -48,11 +49,7 @@ export function SourcesPage() {
   const notify = useNotify();
   const runAction = useAction();
   const navigate = useNavigate();
-  const { data, error, isLoading } = useRequest(listSources, {
-    ...resolveDateRange(filters),
-    sort: sort.key,
-    order: sort.order,
-  });
+  const { data, error, isLoading } = useRequest(listSources, resolveDateRange(filters));
 
   function getRowActions(source) {
     const isArchived = source.status === 'archived';
@@ -105,7 +102,7 @@ export function SourcesPage() {
               <DataTable
                 caption="Traffic sources with statistics for the selected period"
                 columns={COLUMNS}
-                rows={data}
+                rows={data && sortRows(data, sort)}
                 isLoading={isLoading}
                 skeletonRowCount={6}
                 sort={sort}

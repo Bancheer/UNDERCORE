@@ -11,6 +11,7 @@ import { Select } from '../../components/Select.jsx';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { getUserOptions, listActivity } from '../../services/adminService.js';
+import { formatActivityDetails } from '../../utils/activity.js';
 import { formatDateTime } from '../../utils/format.js';
 import { parsePage } from '../../utils/parsePage.js';
 
@@ -25,7 +26,7 @@ const ENTITY_TYPES = [
 ];
 const COLUMNS = [
   { key: 'createdAt', label: 'Time', render: (row) => formatDateTime(row.createdAt) },
-  { key: 'userName', label: 'User', render: (row) => row.userName },
+  { key: 'user', label: 'User', render: (row) => row.user?.name ?? 'System' },
   { key: 'action', label: 'Action', render: (row) => row.action },
   {
     key: 'entityType',
@@ -43,7 +44,11 @@ const COLUMNS = [
         row.entityName
       ),
   },
-  { key: 'details', label: 'Details', render: (row) => row.details || '—' },
+  {
+    key: 'details',
+    label: 'Details',
+    render: (row) => formatActivityDetails(row.details) || '—',
+  },
 ];
 
 export function ActivityPage() {

@@ -45,10 +45,6 @@ export function Topbar({ user, onToggleNavigation }) {
       <GlobalSearch />
 
       <dl className={styles.facts}>
-        <div>
-          <dt>Data source</dt>
-          <dd className={styles.demo}>Demo</dd>
-        </div>
         <div className={styles.updated}>
           <dt>Updated</dt>
           <dd>{formatUtcTime(refreshedAt)}</dd>

@@ -15,6 +15,7 @@ import { Tabs } from '../../components/Tabs.jsx';
 import { NOTIFICATION_TYPES } from '../../constants/notifications.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useDataRefresh } from '../../hooks/useDataRefresh.js';
+import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import {
@@ -37,13 +38,18 @@ export function NotificationsPage() {
     limit: PAGE_SIZE,
   });
   const { refresh } = useDataRefresh();
+  const notify = useNotify();
   const runAction = useAction();
   const navigate = useNavigate();
   const unread = result?.meta.unread ?? 0;
 
   async function markRead(id) {
-    await markNotificationRead(id);
-    refresh();
+    try {
+      await markNotificationRead(id);
+      refresh();
+    } catch (markError) {
+      notify(markError.message, 'error');
+    }
   }
 
   return (
@@ -103,9 +109,9 @@ export function NotificationsPage() {
                     {!item.isRead && <span className="visually-hidden">, unread</span>}
                   </p>
                   {item.campaignId ? (
-                    <Link to={`/campaigns/${item.campaignId}`}>{item.text}</Link>
+                    <Link to={`/campaigns/${item.campaignId}`}>{item.message}</Link>
                   ) : (
-                    <Link to="/integrations">{item.text}</Link>
+                    <Link to="/integrations">{item.message}</Link>
                   )}
                 </div>
                 <span className={styles.value}>
@@ -118,7 +124,7 @@ export function NotificationsPage() {
                   {!item.isRead && (
                     <IconButton
                       icon={Check}
-                      label={`Mark as read: ${item.title}, ${item.text}`}
+                      label={`Mark as read: ${item.title}, ${item.message}`}
                       onClick={() => markRead(item.id)}
                     />
                   )}

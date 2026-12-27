@@ -160,7 +160,7 @@ function AlertsPanel({ alerts }) {
   const { refresh } = useDataRefresh();
   const notify = useNotify();
   const form = useForm({
-    initialValues: alerts,
+    initialValues: { ...alerts, minRoi: String(alerts.minRoi) },
     validate: ({ minRoi }) =>
       /^-?\d{1,3}$/.test(minRoi)
         ? {}

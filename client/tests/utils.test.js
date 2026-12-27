@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildCsv } from '../src/utils/csv.js';
+import { formatActivityDetails } from '../src/utils/activity.js';
 import { getRangeError, resolveDateRange } from '../src/utils/dateRange.js';
-import { getPresetRange, getPreviousRange } from '../src/utils/dates.js';
+import { getPresetRange } from '../src/utils/dates.js';
 import {
   formatDateRange,
   formatMoney,
   formatSignedMoney,
   formatSignedPercent,
 } from '../src/utils/format.js';
+import { sortRows } from '../src/utils/sortRows.js';
 
 const TODAY = '2026-03-01';
 
@@ -19,13 +20,6 @@ describe('dates', () => {
     });
   });
 
-  it('finds the previous period of the same length', () => {
-    expect(getPreviousRange({ from: '2026-02-22', to: '2026-02-28' })).toEqual({
-      from: '2026-02-15',
-      to: '2026-02-21',
-    });
-  });
-
   it('explains an incorrect custom range', () => {
     expect(getRangeError({ from: '2026-02-10', to: '2026-02-01' }, TODAY)).toMatch(
       'after',
@@ -34,7 +28,7 @@ describe('dates', () => {
       'future',
     );
     expect(getRangeError({ from: '2025-01-01', to: '2026-02-01' }, TODAY)).toMatch(
-      '90 days',
+      '366 days',
     );
     expect(getRangeError({ from: '', to: '2026-02-01' }, TODAY)).toMatch('both');
     expect(getRangeError({ from: '2026-02-01', to: '2026-02-01' }, TODAY)).toBeNull();
@@ -65,11 +59,36 @@ describe('format', () => {
   });
 });
 
-describe('buildCsv', () => {
-  const columns = [{ label: 'Value', getValue: (row) => row }];
+describe('sortRows', () => {
+  const rows = [
+    { name: 'b', spend: '9.00', roi: null },
+    { name: 'a', spend: '10.00', roi: -5 },
+    { name: 'c', spend: '0.50', roi: 5 },
+  ];
+  const getNames = (sort) =>
+    sortRows(rows, sort)
+      .map((row) => row.name)
+      .join('');
 
-  it('escapes quotes and commas and disarms formulas, but keeps numbers', () => {
-    const csv = buildCsv(columns, ['a, "b"', '=SUM(A1)', '-840.00', null]);
-    expect(csv).toBe('Value\r\n"a, ""b"""\r\n\'=SUM(A1)\r\n-840.00\r\n');
+  it('compares money as numbers and not as text', () => {
+    expect(getNames({ key: 'spend', order: 'desc' })).toBe('abc');
+    expect(getNames({ key: 'name', order: 'asc' })).toBe('abc');
+  });
+
+  it('keeps rows without a value at the end in both directions', () => {
+    expect(getNames({ key: 'roi', order: 'asc' })).toBe('acb');
+    expect(getNames({ key: 'roi', order: 'desc' })).toBe('cab');
+  });
+});
+
+describe('formatActivityDetails', () => {
+  it.each([
+    [{}, ''],
+    [{ fields: ['name', 'status'] }, 'Changed: name, status'],
+    [{ status: 'paused' }, 'New status: paused'],
+    [{ copyOf: 433 }, 'Copy of CMP-00433'],
+    [{ assignedTo: 'Nina Kovac' }, 'New media buyer: Nina Kovac'],
+  ])('%o', (details, text) => {
+    expect(formatActivityDetails(details)).toBe(text);
   });
 });

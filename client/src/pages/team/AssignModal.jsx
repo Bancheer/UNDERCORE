@@ -2,20 +2,27 @@ import { useState } from 'react';
 import { Button } from '../../components/Button.jsx';
 import { Checkbox } from '../../components/Checkbox.jsx';
 import { Modal, ModalActions, ModalBody } from '../../components/Modal.jsx';
-import { SearchInput } from '../../components/SearchInput.jsx';
+import { DebouncedSearch } from '../../components/DebouncedSearch.jsx';
 import { useRequest } from '../../hooks/useRequest.js';
-import { listAssignments } from '../../services/adminService.js';
+import { listCampaigns } from '../../services/campaignService.js';
 import styles from './AssignModal.module.css';
+
+/** The biggest page that the API returns. */
+const MAX_ROWS = 100;
 
 /** Moves campaigns of other buyers to this user. onAssign(ids) saves the choice. */
 export function AssignModal({ user, onAssign, onClose }) {
-  const { data } = useRequest(listAssignments);
   const [search, setSearch] = useState('');
+  const { data: result, error } = useRequest(listCampaigns, {
+    search,
+    sort: 'name',
+    order: 'asc',
+    limit: MAX_ROWS,
+  });
   const [selectedIds, setSelectedIds] = useState([]);
 
-  const text = search.trim().toLowerCase();
-  const campaigns = (data ?? []).filter(
-    (item) => item.userId !== user.id && item.name.toLowerCase().includes(text),
+  const campaigns = (result?.data ?? []).filter(
+    (item) => item.assignedUser.id !== user.id && item.status !== 'archived',
   );
 
   function toggle(id) {
@@ -25,13 +32,13 @@ export function AssignModal({ user, onAssign, onClose }) {
   }
 
   return (
-    <Modal label={user.name} title="Assign campaigns" onClose={onClose}>
+    <Modal label={user.fullName} title="Assign campaigns" onClose={onClose}>
       <ModalBody>
-        <SearchInput
+        <DebouncedSearch
           label="Search campaigns"
-          placeholder="Campaign name"
+          placeholder="Name or ID"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={setSearch}
         />
         <ul className={styles.list}>
           {campaigns.map((campaign) => (
@@ -41,11 +48,17 @@ export function AssignModal({ user, onAssign, onClose }) {
                 checked={selectedIds.includes(campaign.id)}
                 onChange={() => toggle(campaign.id)}
               />
-              <span className={styles.owner}>{campaign.userName}</span>
+              <span className={styles.owner}>{campaign.assignedUser.name}</span>
             </li>
           ))}
-          {campaigns.length === 0 && <li className={styles.row}>No campaigns found</li>}
+          {error && <li className={styles.row}>{error.message}</li>}
+          {result && campaigns.length === 0 && (
+            <li className={styles.row}>No campaigns found</li>
+          )}
         </ul>
+        {result?.meta.total > MAX_ROWS && (
+          <p>Showing the first {MAX_ROWS}. Use the search to find the others.</p>
+        )}
       </ModalBody>
       <ModalActions>
         <Button variant="secondary" onClick={onClose}>

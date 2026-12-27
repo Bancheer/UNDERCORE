@@ -26,15 +26,16 @@ import {
 } from '../../services/adminService.js';
 import { DEFAULT_RANGE_FILTERS, resolveDateRange } from '../../utils/dateRange.js';
 import { formatDateTime } from '../../utils/format.js';
+import { sortRows } from '../../utils/sortRows.js';
 import { METRIC_COLUMNS, numberColumn, textColumn } from '../shared/metricColumns.jsx';
 import { AssignModal } from './AssignModal.jsx';
 import { UserFormModal } from './UserFormModal.jsx';
 
 const COLUMNS = [
-  textColumn('name', 'User'),
+  textColumn('fullName', 'User'),
   {
-    ...textColumn('status', 'Status'),
-    render: (row) => <StatusIndicator state={row.status} />,
+    ...textColumn('isActive', 'Status'),
+    render: (row) => <StatusIndicator state={row.isActive ? 'active' : 'inactive'} />,
   },
   textColumn('role', 'Role', (row) => getRoleLabel(row.role)),
   textColumn('email', 'Email'),
@@ -55,14 +56,10 @@ export function TeamPage() {
   const notify = useNotify();
   const runAction = useAction();
   const navigate = useNavigate();
-  const { data, error, isLoading } = useRequest(listUsers, {
-    ...resolveDateRange(filters),
-    sort: sort.key,
-    order: sort.order,
-  });
+  const { data, error, isLoading } = useRequest(listUsers, resolveDateRange(filters));
 
   function getRowActions(user) {
-    const isActive = user.status === 'active';
+    const { isActive } = user;
     const buyerActions = [
       {
         label: 'Show campaigns',
@@ -94,7 +91,10 @@ export function TeamPage() {
             label: 'Activate',
             icon: UserCheck,
             onSelect: () =>
-              runAction(() => setUserActive(user.id, true), `Activated: ${user.name}`),
+              runAction(
+                () => setUserActive(user.id, true),
+                `Activated: ${user.fullName}`,
+              ),
           },
     ];
   }
@@ -118,19 +118,19 @@ export function TeamPage() {
               <DataTable
                 caption="Users with statistics of their campaigns"
                 columns={COLUMNS}
-                rows={data}
+                rows={data && sortRows(data, sort)}
                 isLoading={isLoading}
                 skeletonRowCount={6}
                 sort={sort}
                 onSort={setSort}
                 renderActions={(user) => (
                   <Menu
-                    label={`Actions for ${user.name}`}
+                    label={`Actions for ${user.fullName}`}
                     items={getRowActions(user)}
                     renderTrigger={(triggerProps) => (
                       <IconButton
                         icon={Ellipsis}
-                        label={`Actions: ${user.name}`}
+                        label={`Actions: ${user.fullName}`}
                         {...triggerProps}
                       />
                     )}
@@ -166,7 +166,7 @@ export function TeamPage() {
             setModal(null);
             runAction(
               () => assignCampaigns(modal.user.id, ids),
-              `Assigned to ${modal.user.name}: ${ids.length}`,
+              `Assigned to ${modal.user.fullName}: ${ids.length}`,
             );
           }}
         />
@@ -180,11 +180,11 @@ export function TeamPage() {
             setModal(null);
             runAction(
               () => setUserActive(modal.user.id, false),
-              `Deactivated: ${modal.user.name}`,
+              `Deactivated: ${modal.user.fullName}`,
             );
           }}
         >
-          <strong>{modal.user.name}. </strong>
+          <strong>{modal.user.fullName}. </strong>
           The user loses access. Campaigns and statistics stay unchanged.
         </ConfirmModal>
       )}

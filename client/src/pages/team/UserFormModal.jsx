@@ -5,7 +5,9 @@ import { USER_ROLES } from '../../constants/users.js';
 import { useForm } from '../../hooks/useForm.js';
 import { saveUser } from '../../services/adminService.js';
 
-function validateUser({ fullName, email }) {
+const MIN_PASSWORD_LENGTH = 12;
+
+function validateUser({ fullName, email, password }, isNew) {
   const errors = {};
   const { length } = fullName.trim();
 
@@ -15,6 +17,9 @@ function validateUser({ fullName, email }) {
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
     errors.email = 'Enter an email such as name@company.com';
   }
+  if ((isNew || password) && password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters`;
+  }
   return errors;
 }
 
@@ -22,11 +27,12 @@ function validateUser({ fullName, email }) {
 export function UserFormModal({ user, onSaved, onClose }) {
   const form = useForm({
     initialValues: {
-      fullName: user?.name ?? '',
+      fullName: user?.fullName ?? '',
       email: user?.email ?? '',
       role: user?.role ?? 'media_buyer',
+      password: '',
     },
-    validate: validateUser,
+    validate: (values) => validateUser(values, !user),
     save: async (values) => {
       await saveUser(user?.id, values);
       onSaved(`Saved: ${values.fullName}`);
@@ -45,11 +51,19 @@ export function UserFormModal({ user, onSaved, onClose }) {
       </WideField>
       <Input label="Email" type="email" autoComplete="off" {...form.bind('email')} />
       <Select label="Role" options={USER_ROLES} {...form.bind('role')} />
-      {!user && (
-        <WideField>
-          This page still works with demo data, so the new user cannot sign in yet.
-        </WideField>
-      )}
+      <WideField>
+        <Input
+          label={user ? 'New password, optional' : 'First password'}
+          type="password"
+          autoComplete="new-password"
+          {...form.bind('password')}
+        />
+      </WideField>
+      <WideField>
+        {user
+          ? 'A new password signs the user out on every device.'
+          : 'Give the password to the user in person. They can change it in Settings.'}
+      </WideField>
     </FormModal>
   );
 }
