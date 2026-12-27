@@ -1,0 +1,211 @@
+import { withTransaction } from '../config/database.js';
+import { insertCampaignActivity } from '../repositories/activityLogRepository.js';
+import * as campaignRepository from '../repositories/campaignRepository.js';
+import * as noteRepository from '../repositories/noteRepository.js';
+import { findTrafficSourceById } from '../repositories/trafficSourceRepository.js';
+import { findUserById } from '../repositories/userRepository.js';
+import { conflictError, notFoundError, validationError } from '../utils/AppError.js';
+import { getDefaultRange } from '../utils/dates.js';
+
+const MAX_NAME_LENGTH = 100;
+const COPY_SUFFIX = ' (copy)';
+
+export async function listCampaigns({ page, limit, ...query }) {
+  const statusCounts = await campaignRepository.countCampaignsByStatus(query);
+  const all = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
+  const total = query.status ? (statusCounts[query.status] ?? 0) : all;
+
+  const rows = await campaignRepository.listCampaigns({
+    ...query,
+    limit,
+    offset: (page - 1) * limit,
+  });
+  return { rows, meta: { page, limit, total, statusCounts: { all, ...statusCounts } } };
+}
+
+export async function getCampaign(id, range = getDefaultRange()) {
+  const campaign = await campaignRepository.findCampaign(id, range);
+  if (!campaign) {
+    throw notFoundError('Campaign');
+  }
+  return campaign;
+}
+
+async function findCampaignOrFail(id, client) {
+  const campaign = await campaignRepository.findStoredCampaign(id, client);
+  if (!campaign) {
+    throw notFoundError('Campaign');
+  }
+  return campaign;
+}
+
+/** For changes: nobody else can edit the campaign until the transaction ends. */
+async function lockCampaign(client, id) {
+  const [campaign] = await campaignRepository.lockCampaigns(client, [id]);
+  if (!campaign) {
+    throw notFoundError('Campaign');
+  }
+  return campaign;
+}
+
+/**
+ * The database checks only that the source and the user exist. That they are suitable
+ * for a campaign is a business rule. A field that is not sent is not checked.
+ */
+async function assertReferences(client, { trafficSourceId, assignedUserId }) {
+  const details = [];
+
+  if (trafficSourceId !== undefined) {
+    const source = await findTrafficSourceById(client, trafficSourceId);
+    if (!source || source.archivedAt) {
+      details.push({
+        field: 'trafficSourceId',
+        message: 'The traffic source does not exist or is archived',
+      });
+    }
+  }
+  if (assignedUserId !== undefined) {
+    const user = await findUserById(client, assignedUserId);
+    if (!user?.isActive || user.role !== 'media_buyer') {
+      details.push({
+        field: 'assignedUserId',
+        message: 'The user must be an active media buyer',
+      });
+    }
+  }
+  if (details.length > 0) {
+    throw validationError(details);
+  }
+}
+
+async function insertAndLog(client, user, fields, details) {
+  await assertReferences(client, fields);
+  const campaign = await campaignRepository.insertCampaign(client, fields);
+  await insertCampaignActivity(client, {
+    userId: user.id,
+    action: 'created',
+    items: [campaign],
+    details,
+  });
+  return campaign.id;
+}
+
+export async function createCampaign(user, input) {
+  const id = await withTransaction((client) => insertAndLog(client, user, input));
+  return getCampaign(id);
+}
+
+/** The copy is a draft without statistics and without a link to an external system. */
+export async function duplicateCampaign(user, id) {
+  const copyId = await withTransaction(async (client) => {
+    const original = await findCampaignOrFail(id, client);
+    const name =
+      original.name.slice(0, MAX_NAME_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX;
+
+    return insertAndLog(
+      client,
+      user,
+      { ...original, name, status: 'draft' },
+      { copyOf: original.id },
+    );
+  });
+  return getCampaign(copyId);
+}
+
+export async function updateCampaign(user, id, input) {
+  await withTransaction(async (client) => {
+    const before = await lockCampaign(client, id);
+    if (before.status === 'archived') {
+      throw conflictError('An archived campaign cannot be edited. Restore it first');
+    }
+
+    // A form sends all fields. Only a new source or buyer has to be checked: the current
+    // buyer may be deactivated by now, and that must not block a new budget.
+    await assertReferences(client, {
+      trafficSourceId:
+        input.trafficSourceId === before.trafficSourceId
+          ? undefined
+          : input.trafficSourceId,
+      assignedUserId:
+        input.assignedUserId === before.assignedUserId ? undefined : input.assignedUserId,
+    });
+
+    const after = await campaignRepository.updateCampaign(client, id, input);
+    // Both rows come from the database, so "150" and "150.00" are already the same
+    const fields = Object.keys(input).filter((field) => before[field] !== after[field]);
+    if (fields.length === 0) {
+      return;
+    }
+
+    const isOnlyStatus = fields.length === 1 && fields[0] === 'status';
+    await insertCampaignActivity(client, {
+      userId: user.id,
+      action: isOnlyStatus ? 'changed status' : 'updated',
+      items: [after],
+      details: isOnlyStatus ? { status: after.status } : { fields },
+    });
+  });
+  return getCampaign(id);
+}
+
+/**
+ * Archives all campaigns or none: with one unknown id nothing changes.
+ * Already archived ones are skipped, so a repeated request does no harm.
+ * Returns how many campaigns have been archived now.
+ */
+export async function archiveCampaigns(user, ids) {
+  const uniqueIds = [...new Set(ids)];
+
+  return withTransaction(async (client) => {
+    const campaigns = await campaignRepository.lockCampaigns(client, uniqueIds);
+    if (campaigns.length !== uniqueIds.length) {
+      throw notFoundError(uniqueIds.length === 1 ? 'Campaign' : 'One of the campaigns');
+    }
+
+    const items = campaigns.filter((campaign) => campaign.status !== 'archived');
+    await campaignRepository.archiveCampaigns(
+      client,
+      items.map((campaign) => campaign.id),
+    );
+    await insertCampaignActivity(client, { userId: user.id, action: 'archived', items });
+    return items.length;
+  });
+}
+
+export async function restoreCampaign(user, id) {
+  await withTransaction(async (client) => {
+    const campaign = await lockCampaign(client, id);
+    if (campaign.status !== 'archived') {
+      throw conflictError('The campaign is not archived');
+    }
+    await campaignRepository.restoreCampaign(client, id);
+    await insertCampaignActivity(client, {
+      userId: user.id,
+      action: 'restored',
+      items: [campaign],
+    });
+  });
+  return getCampaign(id);
+}
+
+export async function listNotes(campaignId) {
+  await findCampaignOrFail(campaignId);
+  return noteRepository.listNotes(campaignId);
+}
+
+export async function addNote(user, campaignId, body) {
+  return withTransaction(async (client) => {
+    const campaign = await findCampaignOrFail(campaignId, client);
+    const note = await noteRepository.insertNote(client, {
+      campaignId,
+      authorId: user.id,
+      body,
+    });
+    await insertCampaignActivity(client, {
+      userId: user.id,
+      action: 'added a note',
+      items: [campaign],
+    });
+    return note;
+  });
+}
