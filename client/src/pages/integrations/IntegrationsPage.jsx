@@ -123,6 +123,20 @@ export function IntegrationsPage() {
               </p>
               <DetailList items={getDetails(integration)} />
               <div className={styles.actions}>
+                <Button
+                  variant="secondary"
+                  disabled={busyId !== null}
+                  onClick={() =>
+                    runRequest(integration.id, testIntegration, () =>
+                      integration.provider === 'telegram'
+                        ? 'A test message is sent'
+                        : 'The connection works',
+                    )
+                  }
+                >
+                  <PlugZap size={14} strokeWidth={1.5} aria-hidden="true" />
+                  {integration.provider === 'telegram' ? 'Send test' : 'Test'}
+                </Button>
                 {integration.provider !== 'telegram' && (
                   <>
                     <Button
@@ -137,20 +151,6 @@ export function IntegrationsPage() {
                     >
                       <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
                       Sync now
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={busyId !== null}
-                      onClick={() =>
-                        runRequest(
-                          integration.id,
-                          testIntegration,
-                          () => 'The connection works',
-                        )
-                      }
-                    >
-                      <PlugZap size={14} strokeWidth={1.5} aria-hidden="true" />
-                      Test
                     </Button>
                     <Button
                       variant="secondary"

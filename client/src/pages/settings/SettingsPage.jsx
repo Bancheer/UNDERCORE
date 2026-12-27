@@ -30,7 +30,7 @@ const ALERT_RULES = [
   { name: 'negativeProfit', label: 'A campaign lost money yesterday' },
   { name: 'budgetExceeded', label: 'A campaign exceeded its daily budget' },
   { name: 'lowRoi', label: 'ROI of a campaign is below the threshold' },
-  { name: 'syncResult', label: 'A synchronization completed or failed' },
+  { name: 'syncResult', label: 'Scheduled synchronization broke or works again' },
 ];
 
 export function SettingsPage() {

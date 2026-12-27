@@ -12,7 +12,10 @@ import { PanelCell, PanelGrid } from '../../components/PanelGrid.jsx';
 import { Select } from '../../components/Select.jsx';
 import { SkeletonLoader } from '../../components/SkeletonLoader.jsx';
 import { Tabs } from '../../components/Tabs.jsx';
-import { NOTIFICATION_TYPES } from '../../constants/notifications.js';
+import {
+  getNotificationLink,
+  NOTIFICATION_TYPES,
+} from '../../constants/notifications.js';
 import { useAction } from '../../hooks/useAction.js';
 import { useDataRefresh } from '../../hooks/useDataRefresh.js';
 import { useNotify } from '../../hooks/useNotify.js';
@@ -96,7 +99,7 @@ export function NotificationsPage() {
           {!error && !result && <SkeletonLoader height="24rem" />}
           {result?.data.length === 0 && (
             <EmptyState label="0 notifications" title="Nothing needs attention">
-              New alerts appear here after the daily check of campaigns.
+              Campaigns are checked every few minutes. New alerts appear here.
             </EmptyState>
           )}
           <ul>
@@ -108,11 +111,7 @@ export function NotificationsPage() {
                     {item.title}
                     {!item.isRead && <span className="visually-hidden">, unread</span>}
                   </p>
-                  {item.campaignId ? (
-                    <Link to={`/campaigns/${item.campaignId}`}>{item.message}</Link>
-                  ) : (
-                    <Link to="/integrations">{item.message}</Link>
-                  )}
+                  <Link to={getNotificationLink(item)}>{item.message}</Link>
                 </div>
                 <span className={styles.value}>
                   <NotificationValue item={item} />
