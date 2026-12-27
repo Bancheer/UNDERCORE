@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pagination } from './common.js';
+import { id, pagination, text } from './common.js';
 
 export const syncLogsQuery = z.strictObject(pagination);
 
@@ -12,3 +12,8 @@ export const updateIntegrationBody = z
   })
   .partial()
   .refine((fields) => Object.keys(fields).length > 0, 'Send at least one field');
+
+const externalId = text(1, 100);
+export const linkBody = z.strictObject({ externalId, campaignId: id });
+/** In the address, because DELETE usually has no body. */
+export const linkQuery = z.strictObject({ externalId });

@@ -17,7 +17,24 @@ describe('parseEnv', () => {
       jwtSecret: JWT_SECRET,
       appOrigin: 'http://localhost:5173',
       trustProxyHops: 0,
+      mockApi: { url: 'http://localhost:4000', apiKey: 'local-mock-key' },
+      binom: { reportUrl: undefined, apiKey: undefined },
     });
+  });
+
+  it('does not assume a mock service in production', () => {
+    const production = { NODE_ENV: 'production', APP_ORIGIN: 'https://a.example' };
+    expect(parseEnv({ ...REQUIRED, ...production }).mockApi.url).toBeUndefined();
+  });
+
+  it('treats an empty variable as not set', () => {
+    expect(parseEnv({ ...REQUIRED, BINOM_API_KEY: '' }).binom.apiKey).toBeUndefined();
+  });
+
+  it('refuses to send a tracker key without encryption', () => {
+    const check = (BINOM_REPORT_URL) => parseEnv({ ...REQUIRED, BINOM_REPORT_URL });
+    expect(() => check('http://tracker.example/')).toThrow(/BINOM_REPORT_URL/);
+    expect(check('https://tracker.example/').binom.reportUrl).toBeTruthy();
   });
 
   it('converts PORT from a string to a number', () => {

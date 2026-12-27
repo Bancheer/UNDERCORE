@@ -3,6 +3,8 @@ import * as controller from '../controllers/integrationController.js';
 import { validate } from '../middleware/validate.js';
 import { idParams } from '../validators/common.js';
 import {
+  linkBody,
+  linkQuery,
   syncLogsQuery,
   updateIntegrationBody,
 } from '../validators/integrationSchemas.js';
@@ -22,4 +24,23 @@ integrationRoutes.get(
   '/:id/logs',
   validate({ params, query: syncLogsQuery }),
   controller.listSyncLogs,
+);
+integrationRoutes.post('/:id/test', validate({ params }), controller.testConnection);
+integrationRoutes.post('/:id/sync', validate({ params }), controller.synchronize);
+
+// Which campaign of the provider is which campaign here
+integrationRoutes.get(
+  '/:id/campaigns',
+  validate({ params }),
+  controller.listProviderCampaigns,
+);
+integrationRoutes.post(
+  '/:id/links',
+  validate({ params, body: linkBody }),
+  controller.linkCampaign,
+);
+integrationRoutes.delete(
+  '/:id/links',
+  validate({ params, query: linkQuery }),
+  controller.unlinkCampaign,
 );

@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { getSyncStatus } from './controllers/integrationController.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { requestId } from './middleware/requestId.js';
@@ -53,6 +54,7 @@ export function createApp() {
   app.use('/api/v1/activity-logs', requireAuth, activityRoutes);
   app.use('/api/v1/notifications', requireAuth, notificationRoutes);
   app.use('/api/v1/settings', requireAuth, settingsRoutes);
+  app.get('/api/v1/sync-status', requireAuth, getSyncStatus);
 
   // Only for administrators
   app.use('/api/v1/users', requireAuth, requireRole('admin'), userRoutes);

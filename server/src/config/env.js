@@ -3,7 +3,19 @@ import { z } from 'zod';
 
 const DEFAULT_APP_ORIGIN = 'http://localhost:5173';
 
+const LOCAL_MOCK_API = { url: 'http://localhost:4000', apiKey: 'local-mock-key' };
+
 const isOrigin = (value) => URL.canParse(value) && new URL(value).origin === value;
+
+/** An empty line such as BINOM_API_KEY= in .env means "not set". */
+const optional = (schema) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+/** A key must not travel through the internet without encryption. */
+const isSafeForKeys = (value) => {
+  const { protocol, hostname } = new URL(value);
+  return protocol === 'https:' || ['localhost', '127.0.0.1'].includes(hostname);
+};
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -21,6 +33,14 @@ const envSchema = z.object({
     .refine(isOrigin, 'must look like https://example.com, without a path or a final /')
     .optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+
+  // External systems. Without an address or a key the integration is "not configured".
+  MOCK_API_URL: optional(z.url({ protocol: /^https?$/ })),
+  MOCK_API_KEY: optional(z.string()),
+  BINOM_REPORT_URL: optional(
+    z.url({ protocol: /^https?$/ }).refine(isSafeForKeys, 'must start with https://'),
+  ),
+  BINOM_API_KEY: optional(z.string()),
 });
 
 /**
@@ -43,6 +63,10 @@ export function parseEnv(rawEnv) {
     throw new Error(`Invalid environment variables:\n${problems}`);
   }
 
+  // On a computer of a developer the mock service works without any settings. In production
+  // nothing is assumed: made-up numbers must not appear there by accident.
+  const mockDefaults = result.data.NODE_ENV === 'development' ? LOCAL_MOCK_API : {};
+
   return Object.freeze({
     nodeEnv: result.data.NODE_ENV,
     port: result.data.PORT,
@@ -52,6 +76,14 @@ export function parseEnv(rawEnv) {
     jwtSecret: result.data.JWT_SECRET,
     appOrigin: result.data.APP_ORIGIN ?? DEFAULT_APP_ORIGIN,
     trustProxyHops: result.data.TRUST_PROXY_HOPS,
+    mockApi: {
+      url: result.data.MOCK_API_URL ?? mockDefaults.url,
+      apiKey: result.data.MOCK_API_KEY ?? mockDefaults.apiKey,
+    },
+    binom: {
+      reportUrl: result.data.BINOM_REPORT_URL,
+      apiKey: result.data.BINOM_API_KEY,
+    },
   });
 }
 
