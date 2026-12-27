@@ -2,7 +2,7 @@
 
 Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
 
-**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц и база данных (Phase 2). Страницы пока показывают демо-данные из браузера, а не из базы: API, который их соединит, появится в Phase 3. Настоящего входа ещё нет. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц, база данных (Phase 2) и API кампаний, статистики и dashboard (Phase 3). Страницы пока показывают демо-данные из браузера: к API их подключит Phase 5. Настоящего входа ещё нет, поэтому API отвечает только на этом компьютере. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
 
 ## Технологии
 
@@ -75,6 +75,8 @@ npm run dev
 
 Откройте <http://localhost:5173/login> и нажмите **Fill in demo account**. На странице <http://localhost:5173/system> блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
 
+Проверить API можно прямо в браузере: <http://localhost:3000/api/v1/dashboard/summary>. Все адреса описаны в [документации API](docs/api/README.md).
+
 ## Команды
 
 | Команда                    | Что делает                                        |
@@ -98,6 +100,7 @@ npm run dev
 | `Invalid environment variables`         | Нет файла `.env` или в нём ошибка. Имя переменной указано в сообщении                  |
 | `relation "users" does not exist`       | Таблиц ещё нет. Выполните `npm run db:migrate`                                         |
 | `was changed after it had been applied` | Выполненную миграцию изменили. Верните файл, а изменение запишите в новую миграцию     |
+| `NO_USERS` в ответе API                 | В базе нет пользователей. Выполните `npm run db:seed`                                  |
 | `EADDRINUSE`                            | Порт 3000 занят. Найти процесс: `Get-NetTCPConnection -LocalPort 3000`                 |
 | На странице Database: `Offline`         | PostgreSQL не запущен или неверен `DATABASE_URL`. Причина записана в терминале сервера |
 | В логе `password authentication failed` | Пароль в `DATABASE_URL` не совпадает с паролем пользователя `undercore`                |
@@ -106,10 +109,11 @@ npm run dev
 ## Документация
 
 - [Архитектура](docs/architecture/overview.md)
+- [REST API](docs/api/README.md) и [коллекция Postman](docs/api/undercore.postman_collection.json)
 - [Дизайн-система](docs/design/design-system.md)
 - [Схема базы данных](docs/database/schema.md)
 - [Примеры SQL-запросов](docs/database/queries.md)
 - [PostgreSQL и MySQL: различия](docs/database/postgresql-vs-mysql.md)
-- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md)
+- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md), [Phase 3](docs/learning/phase-03.md)
 - Разбор дизайна: [первая итерация](docs/learning/design-iteration-01.md), [остальные страницы](docs/learning/design-iteration-02.md)
-- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md)
+- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [REST API](docs/learning/12-rest-api.md), [middleware](docs/learning/14-middleware.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md), [обработка ошибок](docs/learning/23-error-handling.md)
