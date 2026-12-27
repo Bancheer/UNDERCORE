@@ -9,6 +9,7 @@ const validateQuery = validate({ query: dashboardQuery });
 
 dashboardRoutes.get('/summary', validateQuery, controller.getSummary);
 dashboardRoutes.get('/chart', validateQuery, controller.getChart);
+dashboardRoutes.get('/trend', validateQuery, controller.getTrend);
 dashboardRoutes.get('/sources', validateQuery, controller.getSources);
 dashboardRoutes.get(
   '/top-campaigns',

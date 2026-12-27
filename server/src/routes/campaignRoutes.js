@@ -2,7 +2,8 @@ import { Router } from 'express';
 import * as controller from '../controllers/campaignController.js';
 import { validate } from '../middleware/validate.js';
 import {
-  bulkArchiveBody,
+  campaignIdsBody,
+  campaignExportQuery,
   campaignListQuery,
   createCampaignBody,
   createNoteBody,
@@ -24,9 +25,17 @@ campaignRoutes.post(
 );
 campaignRoutes.post(
   '/bulk-archive',
-  validate({ body: bulkArchiveBody }),
+  validate({ body: campaignIdsBody }),
   controller.bulkArchive,
 );
+
+// Fixed words must stand before "/:id", otherwise Express would take them for an id
+campaignRoutes.get(
+  '/export',
+  validate({ query: campaignExportQuery }),
+  controller.exportCampaigns,
+);
+campaignRoutes.get('/options', controller.getOptions);
 
 campaignRoutes.get('/:id', validate({ params, query }), controller.getCampaign);
 campaignRoutes.patch(

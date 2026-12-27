@@ -42,7 +42,7 @@ export const pagination = {
   limit: numberFromText.pipe(z.number().max(100)).default(20),
 };
 
-/** Which campaigns to include. Used by the list of campaigns and by the dashboard. */
+/** Which campaigns to include. Used by campaigns, the dashboard and reports. */
 export const campaignFilters = {
   sourceId: numberFromText.optional(),
   userId: numberFromText.optional(),

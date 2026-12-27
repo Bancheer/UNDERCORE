@@ -13,15 +13,17 @@ import {
 
 const MAX_DAILY_BUDGET = 1_000_000;
 
-export const campaignListQuery = queryWithRange({
+const listFilters = {
   ...campaignFilters,
-  ...pagination,
   status: z.enum(['draft', 'active', 'paused', 'archived']).optional(),
   performance: z.enum(['high', 'low']).optional(),
   search: text(0, 100).optional(),
   sort: z.enum(CAMPAIGN_SORT_KEYS).default('spend'),
   order: z.enum(['asc', 'desc']).default('desc'),
-});
+};
+
+export const campaignListQuery = queryWithRange({ ...listFilters, ...pagination });
+export const campaignExportQuery = queryWithRange(listFilters);
 
 const campaignFields = z.strictObject({
   name: text(3, 100),
@@ -48,6 +50,7 @@ export const updateCampaignBody = campaignFields
   .partial()
   .refine((fields) => Object.keys(fields).length > 0, 'Send at least one field');
 
-export const bulkArchiveBody = z.strictObject({ ids: z.array(id).min(1).max(100) });
+/** Several campaigns at once: to archive them or to assign them to a user. */
+export const campaignIdsBody = z.strictObject({ ids: z.array(id).min(1).max(100) });
 
 export const createNoteBody = z.strictObject({ body: text(1, 1000) });

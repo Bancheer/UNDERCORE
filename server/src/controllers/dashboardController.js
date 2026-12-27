@@ -12,6 +12,10 @@ export async function getSummary(req, res) {
   sendSuccess(res, await dashboardService.getSummary(getFilters(req)));
 }
 
+export async function getTrend(req, res) {
+  sendSuccess(res, await dashboardService.getTrend(getFilters(req)));
+}
+
 /** The chart and the sources have no business rules, so there is no service for them. */
 export async function getChart(req, res) {
   sendSuccess(res, await getDailyTotals(getFilters(req)));

@@ -21,13 +21,3 @@ export function buildCsv(columns, rows) {
   ];
   return lines.map((cells) => cells.map(toCsvCell).join(',')).join('\r\n');
 }
-
-export function downloadCsv(fileName, csv) {
-  // The BOM character tells Excel that the file is UTF-8.
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
-}

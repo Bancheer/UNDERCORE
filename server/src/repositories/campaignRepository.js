@@ -175,6 +175,13 @@ export async function updateCampaign(client, id, changes) {
   return rows[0];
 }
 
+export async function assignCampaigns(client, ids, userId) {
+  await client.query(
+    `UPDATE campaigns SET assigned_user_id = $2, updated_at = now() WHERE id = ANY($1)`,
+    [ids, userId],
+  );
+}
+
 export async function archiveCampaigns(client, ids) {
   await client.query(
     `UPDATE campaigns

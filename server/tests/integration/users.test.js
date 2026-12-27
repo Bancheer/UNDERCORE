@@ -5,7 +5,10 @@ import {
   ADMIN,
   BUYER,
   createFixture,
+  daysAgo,
+  INACTIVE_BUYER,
   insertCampaign,
+  insertStatistics,
   OTHER_BUYER,
   readActivity,
   signInAs,
@@ -46,9 +49,27 @@ describe('GET /users', () => {
       'Gil Gone',
       'Olga Other',
     ]);
-    expect(Object.keys(body.data[0]).sort()).toEqual(
-      ['id', 'fullName', 'email', 'role', 'isActive', 'lastLoginAt', 'createdAt'].sort(),
-    );
+    expect(JSON.stringify(body)).not.toMatch(/password|token/i);
+  });
+
+  it('adds up the campaigns of every user', async () => {
+    const campaign = await insertCampaign({ buyer: BUYER });
+    await insertCampaign({ buyer: BUYER, status: 'paused' });
+    await insertStatistics(campaign, daysAgo(2), [1000, 100, 10, '10.00', '15.00']);
+    await insertStatistics(campaign, daysAgo(9), [1000, 100, 10, '99.00', '0.00']);
+
+    const { body } = await api.get(URL).query({ from: daysAgo(3), to: daysAgo(1) });
+    expect(body.data.find((user) => user.id === BUYER)).toMatchObject({
+      campaigns: 2,
+      activeCampaigns: 1,
+      spend: '10.00',
+      roi: 50,
+    });
+    expect(body.data.find((user) => user.id === ADMIN)).toMatchObject({
+      campaigns: 0,
+      spend: '0.00',
+      roi: null,
+    });
   });
 
   it('returns one user or 404', async () => {
@@ -160,5 +181,34 @@ describe('PATCH /users/:id', () => {
     );
     expect(rows[0].count).toBe(1);
     expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
+  });
+});
+
+describe('POST /users/:id/campaigns', () => {
+  const assign = (userId, ids) => api.post(`${URL}/${userId}/campaigns`).send({ ids });
+
+  it('moves campaigns and writes each of them to the log', async () => {
+    const moved = await insertCampaign({ name: 'Moved', buyer: BUYER });
+    const own = await insertCampaign({ name: 'Own', buyer: OTHER_BUYER });
+
+    const { body } = await assign(OTHER_BUYER, [moved, own, moved]).expect(200);
+
+    expect(body.data).toEqual({ assigned: 1 });
+    expect(await readActivity()).toMatchObject([
+      { action: 'assigned', entity_id: moved, details: { assignedTo: 'Olga Other' } },
+    ]);
+    await signInAs(BUYER).get(`/api/v1/campaigns/${moved}`).expect(404);
+  });
+
+  it('moves nothing when one campaign is unknown', async () => {
+    const id = await insertCampaign({ buyer: BUYER });
+
+    await assign(OTHER_BUYER, [id, 999]).expect(404);
+    await signInAs(BUYER).get(`/api/v1/campaigns/${id}`).expect(200);
+  });
+
+  it.each([ADMIN, INACTIVE_BUYER, 999])('refuses user %i', async (userId) => {
+    const id = await insertCampaign({ buyer: BUYER });
+    await assign(userId, [id]).expect(422);
   });
 });

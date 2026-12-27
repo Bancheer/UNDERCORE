@@ -26,6 +26,16 @@ export async function getTotals(filters) {
   return rows[0];
 }
 
+/** Campaigns that have statistics in the period, for the totals of a report. */
+export async function countCampaignsWithStatistics(filters) {
+  const daily = buildDailyRows(filters);
+  const { rows } = await pool.query(
+    `SELECT COUNT(DISTINCT s.campaign_id) AS count ${daily.sql}`,
+    daily.params,
+  );
+  return rows[0].count;
+}
+
 export async function countActiveCampaigns(filters) {
   const params = [];
   const conditions = buildCampaignConditions(filters, params);

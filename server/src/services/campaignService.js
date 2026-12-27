@@ -2,19 +2,50 @@ import { withTransaction } from '../config/database.js';
 import { insertCampaignActivity } from '../repositories/activityLogRepository.js';
 import * as campaignRepository from '../repositories/campaignRepository.js';
 import * as noteRepository from '../repositories/noteRepository.js';
-import { findTrafficSourceById } from '../repositories/trafficSourceRepository.js';
-import { findUserById } from '../repositories/userRepository.js';
+import {
+  findTrafficSourceById,
+  listSourceNames,
+} from '../repositories/trafficSourceRepository.js';
+import { findUserById, listBuyerNames } from '../repositories/userRepository.js';
 import {
   conflictError,
   forbiddenError,
   notFoundError,
   validationError,
 } from '../utils/AppError.js';
+import { buildCsv } from '../utils/csv.js';
 import { getDefaultRange } from '../utils/dates.js';
 import { canAccess, getOwnerId, isAdmin } from './access.js';
 
 const MAX_NAME_LENGTH = 100;
 const COPY_SUFFIX = ' (copy)';
+const MAX_EXPORT_ROWS = 10_000;
+
+/** 433 -> "CMP-00433", as in the interface */
+const formatCampaignId = (id) => `CMP-${String(id).padStart(5, '0')}`;
+
+const toColumn = ([label, getValue]) => ({ label, getValue });
+const EXPORT_COLUMNS = [
+  ['ID', (row) => formatCampaignId(row.id)],
+  ['Campaign', (row) => row.name],
+  ['Status', (row) => row.status],
+  ['Source', (row) => row.trafficSource.name],
+  ['Media buyer', (row) => row.assignedUser.name],
+  ['Country', (row) => row.countryCode],
+  ['Vertical', (row) => row.vertical],
+  ['Daily budget', (row) => row.dailyBudget],
+  ['Spend', (row) => row.spend],
+  ['Revenue', (row) => row.revenue],
+  ['Profit', (row) => row.profit],
+  ['ROI, %', (row) => row.roi],
+  ['Impressions', (row) => row.impressions],
+  ['Clicks', (row) => row.clicks],
+  ['Conversions', (row) => row.conversions],
+  ['CR, %', (row) => row.conversionRate],
+  ['CPA', (row) => row.cpa],
+  ['CPC', (row) => row.cpc],
+  ['Created', (row) => row.createdAt.toISOString().slice(0, 10)],
+].map(toColumn);
 
 export async function listCampaigns(user, { page, limit, ...filters }) {
   const query = { ...filters, ownerId: getOwnerId(user) };
@@ -28,6 +59,28 @@ export async function listCampaigns(user, { page, limit, ...filters }) {
     offset: (page - 1) * limit,
   });
   return { rows, meta: { page, limit, total, statusCounts: { all, ...statusCounts } } };
+}
+
+/** Every campaign that matches the filters, not only one page. */
+export async function exportCampaigns(user, filters) {
+  const { rows, meta } = await listCampaigns(user, {
+    ...filters,
+    page: 1,
+    limit: MAX_EXPORT_ROWS,
+  });
+  if (meta.total > rows.length) {
+    throw conflictError(`More than ${MAX_EXPORT_ROWS} campaigns match. Add a filter`);
+  }
+  return buildCsv(EXPORT_COLUMNS, rows);
+}
+
+/** What a campaign can be linked to: the choices of filters and forms. */
+export async function getCampaignOptions(user) {
+  const [sources, buyers] = await Promise.all([
+    listSourceNames(),
+    listBuyerNames({ ownerId: getOwnerId(user) }),
+  ]);
+  return { sources, buyers };
 }
 
 /**
@@ -201,6 +254,37 @@ export async function archiveCampaigns(user, ids) {
       items.map((campaign) => campaign.id),
     );
     await insertCampaignActivity(client, { userId: user.id, action: 'archived', items });
+    return items.length;
+  });
+}
+
+/**
+ * Gives campaigns to another media buyer: all of them or none. Archived ones move too,
+ * otherwise a person who left would keep them forever. Returns how many have moved.
+ */
+export async function assignCampaigns(admin, userId, ids) {
+  const uniqueIds = [...new Set(ids)];
+
+  return withTransaction(async (client) => {
+    await assertReferences(client, { assignedUserId: userId });
+    const buyer = await findUserById(client, userId);
+    const campaigns = await campaignRepository.lockCampaigns(client, uniqueIds);
+    if (campaigns.length !== uniqueIds.length) {
+      throw notFoundError('One of the campaigns');
+    }
+
+    const items = campaigns.filter((campaign) => campaign.assignedUserId !== userId);
+    await campaignRepository.assignCampaigns(
+      client,
+      items.map((campaign) => campaign.id),
+      userId,
+    );
+    await insertCampaignActivity(client, {
+      userId: admin.id,
+      action: 'assigned',
+      items,
+      details: { assignedTo: buyer.fullName },
+    });
     return items.length;
   });
 }

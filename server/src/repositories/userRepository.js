@@ -1,4 +1,6 @@
 import { pool } from '../config/database.js';
+import { requireOwnerId } from './campaignFilters.js';
+import { METRICS_SQL, TOTALS_SQL } from './metricsSql.js';
 
 /** Names in the API and the matching columns. */
 const COLUMNS = {
@@ -25,7 +27,8 @@ const PUBLIC_FIELDS = `
  */
 export async function findUserById(client, id) {
   const { rows } = await client.query(
-    'SELECT id, role, is_active AS "isActive" FROM users WHERE id = $1 FOR SHARE',
+    `SELECT id, full_name AS "fullName", role, is_active AS "isActive"
+     FROM users WHERE id = $1 FOR SHARE`,
     [id],
   );
   return rows[0];
@@ -63,9 +66,44 @@ export async function recordLogin(id, passwordHash) {
   return rows[0];
 }
 
-export async function listUsers() {
+/** All users with the totals of their campaigns for the period. */
+export async function listUsers({ from, to }) {
   const { rows } = await pool.query(
-    `SELECT ${PUBLIC_FIELDS} FROM users ORDER BY lower(full_name), id`,
+    `SELECT
+       u.*,
+       COALESCE(counts.campaigns, 0) AS campaigns,
+       COALESCE(counts.active_campaigns, 0) AS "activeCampaigns",
+       ${METRICS_SQL}
+     FROM (SELECT ${PUBLIC_FIELDS} FROM users) u
+     LEFT JOIN (
+       SELECT
+         assigned_user_id,
+         COUNT(*) AS campaigns,
+         COUNT(*) FILTER (WHERE status = 'active') AS active_campaigns
+       FROM campaigns
+       GROUP BY assigned_user_id
+     ) counts ON counts.assigned_user_id = u.id
+     LEFT JOIN (
+       SELECT c.assigned_user_id, ${TOTALS_SQL}
+       FROM campaign_statistics s
+       JOIN campaigns c ON c.id = s.campaign_id
+       WHERE s.date BETWEEN $1 AND $2
+       GROUP BY c.assigned_user_id
+     ) t ON t.assigned_user_id = u.id
+     ORDER BY lower(u."fullName"), u.id`,
+    [from, to],
+  );
+  return rows;
+}
+
+/** Media buyers for the filters and forms. A media buyer gets only themselves. */
+export async function listBuyerNames({ ownerId }) {
+  const { rows } = await pool.query(
+    `SELECT id, full_name AS name, is_active AS "isActive"
+     FROM users
+     WHERE role = 'media_buyer' AND ($1::bigint IS NULL OR id = $1)
+     ORDER BY lower(full_name), id`,
+    [requireOwnerId({ ownerId })],
   );
   return rows;
 }

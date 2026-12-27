@@ -38,6 +38,12 @@ function toAppError(error) {
     );
   }
 
+  // A UNIQUE rule of PostgreSQL. Services check names and emails first, so this happens
+  // only when two people save the same value at the same moment.
+  if (error.code === '23505') {
+    return new AppError(409, 'CONFLICT', 'Such a record already exists');
+  }
+
   if (isDatabaseUnavailable(error)) {
     return new AppError(503, 'DATABASE_UNAVAILABLE', 'The database is not available');
   }

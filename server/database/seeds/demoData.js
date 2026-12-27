@@ -253,21 +253,24 @@ function getAlerts({ row, budgetCents }, day) {
     alerts.push({
       type: 'negative_profit',
       title: 'Negative profit',
-      message: `${row.name}: loss of $${centsToMoney(-profitCents)}`,
+      message: row.name,
+      value: centsToMoney(profitCents),
     });
   } else if (roi !== null && roi < MIN_ROI_PERCENT) {
     // A loss is reported above, a second message about the same day adds nothing.
     alerts.push({
       type: 'low_roi',
       title: `ROI below ${MIN_ROI_PERCENT}%`,
-      message: `${row.name}: ROI ${roi.toFixed(1)}%`,
+      message: row.name,
+      value: roi.toFixed(2),
     });
   }
   if (spendCents > budgetCents) {
     alerts.push({
       type: 'budget_exceeded',
       title: 'Daily budget exceeded',
-      message: `${row.name}: $${centsToMoney(spendCents - budgetCents)} over the budget`,
+      message: row.name,
+      value: centsToMoney(spendCents - budgetCents),
     });
   }
   return alerts;
@@ -309,7 +312,8 @@ function createSyncNotifications(syncLogs) {
       title: isFailed ? 'Synchronization failed' : 'Synchronization completed',
       message: isFailed
         ? `Mock statistics API: ${log.error_message}`
-        : `Mock statistics API: ${log.records_processed} campaigns updated`,
+        : `Mock statistics API: ${log.records_processed} records updated`,
+      value: null,
       dedupe_key: `sync:mock:${log.started_at}`,
       read_at: null,
       created_at: log.finished_at,
