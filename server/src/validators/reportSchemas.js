@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { REPORT_GROUPS, REPORT_SORT_KEYS } from '../repositories/reportRepository.js';
 import { REPORT_COLUMNS } from '../services/reportService.js';
-import { campaignFilters, queryWithRange } from './common.js';
+import { campaignFilters, campaignStatus, queryWithRange } from './common.js';
 
 const reportFields = {
   ...campaignFilters,
+  status: campaignStatus.optional(),
   groupBy: z.enum(REPORT_GROUPS).default('campaign'),
   sort: z.enum(REPORT_SORT_KEYS).default('profit'),
   order: z.enum(['asc', 'desc']).default('desc'),

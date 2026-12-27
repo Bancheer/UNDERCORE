@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CAMPAIGN_SORT_KEYS } from '../repositories/campaignRepository.js';
 import {
   campaignFilters,
+  campaignStatus,
   countryCode,
   id,
   money,
@@ -15,7 +16,7 @@ const MAX_DAILY_BUDGET = 1_000_000;
 
 const listFilters = {
   ...campaignFilters,
-  status: z.enum(['draft', 'active', 'paused', 'archived']).optional(),
+  status: campaignStatus.optional(),
   performance: z.enum(['high', 'low']).optional(),
   search: text(0, 100).optional(),
   sort: z.enum(CAMPAIGN_SORT_KEYS).default('spend'),

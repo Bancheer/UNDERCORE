@@ -40,20 +40,26 @@ export function insertSourceActivity(client, { source, ...activity }) {
  * user: accounts, sources and settings are a matter of administrators.
  */
 export async function listActivity(filters) {
-  const { search, userId, entityType, entityId, limit, offset } = filters;
+  const { search, userId, entityType, entityId, from, to, limit, offset } = filters;
   const where = `
     WHERE ($1::bigint IS NULL OR (a.entity_type = 'campaign' AND a.entity_id IN
              (SELECT id FROM campaigns WHERE assigned_user_id = $1)))
       AND ($2::bigint IS NULL OR a.user_id = $2)
       AND ($3::text IS NULL OR a.entity_type = $3)
       AND ($4::bigint IS NULL OR a.entity_id = $4)
-      AND ($5::text IS NULL OR strpos(lower(a.entity_name), lower($5)) > 0)`;
+      AND ($5::text IS NULL OR strpos(lower(a.entity_name), lower($5)) > 0)
+      AND ($6::date IS NULL OR a.created_at >= $6::date::timestamp AT TIME ZONE 'UTC')
+      -- Up to the start of the next day, so the last day is included as a whole
+      AND ($7::date IS NULL
+           OR a.created_at < ($7::date + 1)::timestamp AT TIME ZONE 'UTC')`;
   const params = [
     requireOwnerId(filters),
     userId ?? null,
     entityType ?? null,
     entityId ?? null,
     search ?? null,
+    from ?? null,
+    to ?? null,
   ];
 
   const [page, count] = await Promise.all([
@@ -72,7 +78,7 @@ export async function listActivity(filters) {
        LEFT JOIN users u ON u.id = a.user_id
        ${where}
        ORDER BY a.created_at DESC, a.id DESC
-       LIMIT $6 OFFSET $7`,
+       LIMIT $8 OFFSET $9`,
       [...params, limit, offset],
     ),
     pool.query(`SELECT COUNT(*) AS total FROM activity_logs a ${where}`, params),

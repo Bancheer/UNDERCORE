@@ -8,3 +8,7 @@ export async function getSettings(req, res) {
 export async function updateAlerts(req, res) {
   sendSuccess(res, await settingsService.updateAlerts(req.user, req.valid.body));
 }
+
+export async function updatePreferences(req, res) {
+  sendSuccess(res, await settingsService.updatePreferences(req.user, req.valid.body));
+}

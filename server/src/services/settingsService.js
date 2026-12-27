@@ -20,3 +20,12 @@ export async function updateAlerts({ id }, changes) {
     return alerts;
   });
 }
+
+export function getPreferences({ id }) {
+  return settingsRepository.getPreferences(id);
+}
+
+/** The log is about the work of the team, and the color of a page is not part of it. */
+export function updatePreferences({ id }, changes) {
+  return settingsRepository.updatePreferences(id, changes);
+}

@@ -62,7 +62,6 @@ beforeEach(async () => {
   received = [];
   telegramAnswer = () => [200, { ok: true, result: {} }];
   await createFixture();
-  await pool.query('INSERT INTO notification_settings (user_id) SELECT id FROM users');
 });
 afterAll(async () => {
   await close(telegram);

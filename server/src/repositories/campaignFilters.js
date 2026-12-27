@@ -39,6 +39,9 @@ export function buildCampaignConditions(filters, params) {
   if (filters.vertical) {
     conditions.push(`c.vertical = ${addParam(filters.vertical)}`);
   }
+  if (filters.status) {
+    conditions.push(`c.status = ${addParam(filters.status)}`);
+  }
   if (filters.search) {
     // The interface shows campaign 433 as CMP-00433, and people search for that text too.
     // strpos looks for plain text. In LIKE the characters % and _ would be special.

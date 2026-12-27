@@ -117,6 +117,36 @@ describe('GET /activity-logs', () => {
     expect(await count({ search: 'SOL' })).toBe(1);
     expect(await count({ search: '%' })).toBe(0);
   });
+
+  it('includes the first and the last day as a whole, in UTC', async () => {
+    await pool.query(
+      `INSERT INTO activity_logs (user_id, action, entity_type, entity_id, entity_name, created_at)
+       SELECT $1, 'updated', 'source', 1, 'Meta', moment::timestamptz
+       FROM unnest($2::text[]) AS moment`,
+      [
+        ADMIN,
+        [
+          '2026-01-09T23:59:59.999Z',
+          '2026-01-10T00:00:00Z',
+          '2026-01-11T23:59:59.999Z',
+          '2026-01-12T00:00:00Z',
+        ],
+      ],
+    );
+    const count = async (query) => (await admin.get(URL).query(query)).body.meta.total;
+
+    expect(await count({ from: '2026-01-10', to: '2026-01-11' })).toBe(2);
+    expect(await count({ from: '2026-01-10' })).toBe(3);
+    expect(await count({ to: '2026-01-11' })).toBe(3);
+  });
+
+  it.each([
+    { from: '2026-02-30' },
+    { from: '0000-01-01' },
+    { from: '2026-01-02', to: '2026-01-01' },
+  ])('refuses the period %o', async (query) => {
+    await admin.get(URL).query(query).expect(422);
+  });
 });
 
 describe('notifications', () => {
@@ -166,11 +196,6 @@ describe('notifications', () => {
 });
 
 describe('settings', () => {
-  // The fixture creates users directly, without their rows of settings
-  beforeEach(() =>
-    pool.query('INSERT INTO notification_settings (user_id) SELECT id FROM users'),
-  );
-
   it('changes only own rules', async () => {
     const { body } = await buyer
       .patch('/api/v1/settings/alerts')
@@ -243,4 +268,26 @@ describe('integrations', () => {
       ['syncIntervalMinutes'],
     ]);
   });
+});
+
+describe('PATCH /settings/preferences', () => {
+  const URL = '/api/v1/settings/preferences';
+  const DEFAULTS = { theme: 'dark', timezone: 'UTC', defaultDateRange: 'last30' };
+  const readProfile = async (client) => (await client.get('/api/v1/auth/me')).body.data;
+
+  it('changes only the sent fields and only for the current user', async () => {
+    const changes = { theme: 'light', timezone: 'Europe/Kyiv' };
+    const { body } = await buyer.patch(URL).send(changes).expect(200);
+
+    expect(body.data).toEqual({ ...DEFAULTS, ...changes });
+    expect((await readProfile(buyer)).preferences).toEqual(body.data);
+    expect((await readProfile(admin)).preferences).toEqual(DEFAULTS);
+  });
+
+  it.each([{}, { theme: 'blue' }, { timezone: 'Mars/Base' }, { userId: ADMIN }])(
+    'refuses %o',
+    async (body) => {
+      await buyer.patch(URL).send(body).expect(422);
+    },
+  );
 });

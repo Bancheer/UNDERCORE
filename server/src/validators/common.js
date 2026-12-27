@@ -29,6 +29,12 @@ export const vertical = text(1, 60);
 
 export const day = z.iso.date('Use a real date in the format YYYY-MM-DD');
 
+/** For filters. PostgreSQL has no year 0, so without a limit it would answer with an error. */
+export const filterDay = day.refine(
+  (date) => date >= FIRST_DAY,
+  `The earliest date is ${FIRST_DAY}`,
+);
+
 /**
  * Money travels as text: a JSON number would become a binary fraction in JavaScript,
  * and 0.1 + 0.2 would no longer be 0.3.
@@ -36,6 +42,8 @@ export const day = z.iso.date('Use a real date in the format YYYY-MM-DD');
 export const money = z
   .string('Send the amount as text, for example "150.50"')
   .regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter an amount such as "150.50"');
+
+export const campaignStatus = z.enum(['draft', 'active', 'paused', 'archived']);
 
 export const pagination = {
   page: numberFromText.pipe(z.number().max(1_000_000)).default(1),

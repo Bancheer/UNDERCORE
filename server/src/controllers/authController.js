@@ -1,10 +1,12 @@
 import * as authService from '../services/authService.js';
+import { getPreferences } from '../services/settingsService.js';
 import { sendSuccess } from '../utils/response.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/sessionCookie.js';
 
 /** What the interface needs to know about the person who is signed in. */
-function toProfile({ id, fullName, email, role }) {
-  return { id, fullName, email, role };
+async function sendProfile(res, { id, fullName, email, role }) {
+  const preferences = await getPreferences({ id });
+  sendSuccess(res, { id, fullName, email, role, preferences });
 }
 
 /** The token goes only into the cookie. The body never contains it. */
@@ -13,7 +15,7 @@ export async function login(req, res) {
   const user = await authService.login(credentials);
 
   setSessionCookie(res, user, { remember });
-  sendSuccess(res, toProfile(user));
+  await sendProfile(res, user);
 }
 
 /** Works without a session too: signing out twice is not an error. */
@@ -22,12 +24,12 @@ export function logout(req, res) {
   res.status(204).end();
 }
 
-export function getMe(req, res) {
-  sendSuccess(res, toProfile(req.user));
+export async function getMe(req, res) {
+  await sendProfile(res, req.user);
 }
 
 export async function updateMe(req, res) {
-  sendSuccess(res, toProfile(await authService.updateProfile(req.user, req.valid.body)));
+  await sendProfile(res, await authService.updateProfile(req.user, req.valid.body));
 }
 
 export async function changePassword(req, res) {

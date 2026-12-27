@@ -86,7 +86,7 @@ function buildListConditions(filters, params) {
  */
 export async function countCampaignsByStatus(filters) {
   const params = [filters.from, filters.to];
-  const conditions = buildListConditions(filters, params);
+  const conditions = buildListConditions({ ...filters, status: undefined }, params);
 
   const { rows } = await pool.query(
     `SELECT c.status, COUNT(*) AS count
@@ -102,10 +102,6 @@ export async function countCampaignsByStatus(filters) {
 export async function listCampaigns({ sort, order, limit, offset = 0, ...filters }) {
   const params = [filters.from, filters.to];
   const conditions = buildListConditions(filters, params);
-
-  if (filters.status) {
-    conditions.push(`c.status = $${params.push(filters.status)}`);
-  }
   const direction = order === 'asc' ? 'ASC' : 'DESC';
 
   const { rows } = await pool.query(

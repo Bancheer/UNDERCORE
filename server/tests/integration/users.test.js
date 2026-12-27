@@ -101,7 +101,8 @@ describe('POST /users', () => {
       `SELECT (SELECT COUNT(*) FROM notification_settings) AS settings,
               (SELECT COUNT(*) FROM user_preferences) AS preferences`,
     );
-    expect(rows[0]).toEqual({ settings: 1, preferences: 1 });
+    // Four users of the fixture and the new one
+    expect(rows[0]).toEqual({ settings: 5, preferences: 5 });
     expect(await readActivity()).toMatchObject([
       { user_id: ADMIN, action: 'created', entity_name: 'Nora New', details: {} },
     ]);

@@ -32,7 +32,7 @@ export function signInAs(id) {
   return request.agent(app).set('Cookie', `${SESSION_COOKIE}=${token}`);
 }
 
-/** Empty tables, four users and three sources. */
+/** Empty tables, four users with default settings and three sources. */
 export async function createFixture() {
   await resetDatabase();
   await pool.query(
@@ -43,6 +43,8 @@ export async function createFixture() {
        ('gone@example.com', $1, 'Gil Gone', 'media_buyer', false)`,
     [PASSWORD_HASH],
   );
+  await pool.query('INSERT INTO notification_settings (user_id) SELECT id FROM users');
+  await pool.query('INSERT INTO user_preferences (user_id) SELECT id FROM users');
   await pool.query(
     `INSERT INTO traffic_sources (name, archived_at)
      VALUES ('Facebook Ads', NULL), ('Google Ads', NULL), ('Old Ads', now())`,

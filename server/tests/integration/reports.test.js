@@ -27,7 +27,11 @@ beforeAll(async () => {
   await createFixture();
   const fields = { source: FACEBOOK, country: 'US' };
   const first = await insertCampaign({ ...fields, name: 'First' });
-  const second = await insertCampaign({ ...fields, name: '=Second, "B"' });
+  const second = await insertCampaign({
+    ...fields,
+    name: '=Second, "B"',
+    status: 'paused',
+  });
   const third = await insertCampaign({
     name: 'Third',
     source: GOOGLE,
@@ -46,6 +50,13 @@ beforeAll(async () => {
 afterAll(closeDatabase);
 
 describe('GET /reports', () => {
+  it('filters by the status of campaigns, also in the totals', async () => {
+    const { rows, totals } = await getReport({ status: 'paused' });
+
+    expect(rows).toMatchObject([{ name: '=Second, "B"', spend: '50.00' }]);
+    expect(totals).toMatchObject({ campaigns: 1, spend: '50.00' });
+  });
+
   it.each(REPORT_GROUPS)(
     'adds up to the dashboard when grouped by %s',
     async (groupBy) => {
