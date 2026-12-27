@@ -1,6 +1,20 @@
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
 
+// Network errors from Node.js. The driver passes them on when PostgreSQL is unreachable.
+const CONNECTION_ERRORS = ['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT'];
+
+/** Classes 08 and 57P of PostgreSQL codes also mean a lost or refused connection. */
+function isDatabaseUnavailable({ code, message }) {
+  return (
+    CONNECTION_ERRORS.includes(code) ||
+    /^(08|57P)/.test(code) ||
+    // These two errors of the pg package have no code
+    message === 'timeout exceeded when trying to connect' ||
+    message === 'Connection terminated unexpectedly'
+  );
+}
+
 /** Converts any error into an AppError that is safe to send to the client. */
 function toAppError(error) {
   if (error instanceof AppError) {
@@ -22,6 +36,10 @@ function toAppError(error) {
       'BAD_REQUEST',
       'The request could not be processed',
     );
+  }
+
+  if (isDatabaseUnavailable(error)) {
+    return new AppError(503, 'DATABASE_UNAVAILABLE', 'The database is not available');
   }
 
   return new AppError(500, 'INTERNAL_ERROR', 'An unexpected error occurred');
@@ -49,6 +67,7 @@ export function errorHandler(error, req, res, next) {
 
   res.status(appError.statusCode).json({
     success: false,
-    error: { code: appError.code, message: appError.message },
+    // Without details the field is undefined, and JSON leaves it out
+    error: { code: appError.code, message: appError.message, details: appError.details },
   });
 }
