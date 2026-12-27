@@ -2,14 +2,14 @@
 
 Внутренняя платформа для аналитики и управления рекламными кампаниями. Проект решает две задачи: это рабочее full-stack приложение и учебный материал для подготовки к позиции Junior Full-Stack Developer.
 
-**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц, база данных (Phase 2) и API кампаний, статистики и dashboard (Phase 3). Страницы пока показывают демо-данные из браузера: к API их подключит Phase 5. Настоящего входа ещё нет, поэтому API отвечает только на этом компьютере. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
+**Текущее состояние:** готовы фундамент (Phase 1), интерфейс всех страниц, база данных (Phase 2), API кампаний, статистики и dashboard (Phase 3), вход, роли и права (Phase 4). Страницы кампаний и отчётов пока показывают демо-данные из браузера: к API их подключит Phase 5. Точный список сделанного находится в [PROGRESS.md](PROGRESS.md), план работ в [ROADMAP.md](ROADMAP.md).
 
 ## Технологии
 
 | Часть       | Что используется                                                |
 | ----------- | --------------------------------------------------------------- |
 | Frontend    | React 19, Vite 8, React Router 8, CSS Modules, Recharts, Lucide |
-| Backend     | Node.js, Express 5, Zod, Helmet                                 |
+| Backend     | Node.js, Express 5, Zod, Helmet, JWT, bcrypt                    |
 | База данных | PostgreSQL 16, драйвер `pg`, SQL без ORM                        |
 | Качество    | Vitest, Supertest, React Testing Library, ESLint, Prettier      |
 
@@ -38,7 +38,10 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 ```powershell
 npm install
 Copy-Item .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
+
+Последняя команда печатает случайную строку. Откройте `.env` и вставьте её после `JWT_SECRET=`. Этим секретом сервер подписывает сессии, поэтому никому его не показывайте.
 
 ### 3. Запустите PostgreSQL одним из двух способов
 
@@ -73,9 +76,9 @@ npm run db:seed
 npm run dev
 ```
 
-Откройте <http://localhost:5173/login> и нажмите **Fill in demo account**. На странице <http://localhost:5173/system> блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
+Откройте <http://localhost:5173/login> и нажмите **Fill in demo account**, затем **Sign in**. Это администратор. Чтобы увидеть приложение глазами медиабайера, войдите как `nina@undercore.example` с паролем `underdemo`. На странице <http://localhost:5173/system> блоки API и Database должны показать `Online`. Остановка: `Ctrl+C`.
 
-Проверить API можно прямо в браузере: <http://localhost:3000/api/v1/dashboard/summary>. Все адреса описаны в [документации API](docs/api/README.md).
+После входа проверить API можно прямо в браузере: <http://localhost:5173/api/v1/dashboard/summary>. Все адреса описаны в [документации API](docs/api/README.md).
 
 ## Команды
 
@@ -88,10 +91,19 @@ npm run dev
 | `npm run db:status`        | Показывает, какие миграции выполнены              |
 | `npm run db:seed`          | Заполняет пустую базу демо-данными                |
 | `npm run db:reset`         | **Удаляет всё** в локальной базе и создаёт заново |
+| `npm run db:create-admin`  | Создаёт администратора, см. ниже                  |
 | `npm run db:query 01`      | Выполняет учебный SQL-запрос с этим номером       |
 | `npm run lint`             | Ищет ошибки в коде                                |
 | `npm run format`           | Форматирует файлы                                 |
 | `npm run build`            | Собирает клиент для production в `client/dist`    |
+
+### Первый администратор без демо-данных
+
+```powershell
+npm run db:create-admin name@company.com "Full Name"
+```
+
+Команда придумает пароль и покажет его один раз. После входа смените его на странице Settings.
 
 ## Если что-то не работает
 
@@ -100,7 +112,10 @@ npm run dev
 | `Invalid environment variables`         | Нет файла `.env` или в нём ошибка. Имя переменной указано в сообщении                  |
 | `relation "users" does not exist`       | Таблиц ещё нет. Выполните `npm run db:migrate`                                         |
 | `was changed after it had been applied` | Выполненную миграцию изменили. Верните файл, а изменение запишите в новую миграцию     |
-| `NO_USERS` в ответе API                 | В базе нет пользователей. Выполните `npm run db:seed`                                  |
+| `JWT_SECRET: must have at least 32`     | В `.env` нет секрета. Создайте его командой из шага 2                                  |
+| `Email or password is incorrect`        | Пустая база или опечатка. Для демо-пользователей выполните `npm run db:seed`           |
+| `INVALID_ORIGIN`                        | Адрес в браузере не совпадает с `APP_ORIGIN`. Откройте именно `http://localhost:5173`  |
+| `TOO_MANY_ATTEMPTS`                     | Пять неправильных паролей. Подождите 15 минут или перезапустите сервер                 |
 | `EADDRINUSE`                            | Порт 3000 занят. Найти процесс: `Get-NetTCPConnection -LocalPort 3000`                 |
 | На странице Database: `Offline`         | PostgreSQL не запущен или неверен `DATABASE_URL`. Причина записана в терминале сервера |
 | В логе `password authentication failed` | Пароль в `DATABASE_URL` не совпадает с паролем пользователя `undercore`                |
@@ -114,6 +129,6 @@ npm run dev
 - [Схема базы данных](docs/database/schema.md)
 - [Примеры SQL-запросов](docs/database/queries.md)
 - [PostgreSQL и MySQL: различия](docs/database/postgresql-vs-mysql.md)
-- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md), [Phase 3](docs/learning/phase-03.md)
+- Разбор этапов, упражнения и вопросы: [Phase 1](docs/learning/phase-01.md), [Phase 2](docs/learning/phase-02.md), [Phase 3](docs/learning/phase-03.md), [Phase 4](docs/learning/phase-04.md)
 - Разбор дизайна: [первая итерация](docs/learning/design-iteration-01.md), [остальные страницы](docs/learning/design-iteration-02.md)
-- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [REST API](docs/learning/12-rest-api.md), [middleware](docs/learning/14-middleware.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md), [обработка ошибок](docs/learning/23-error-handling.md)
+- Уроки: [обзор проекта](docs/learning/01-project-overview.md), [Node.js](docs/learning/07-nodejs.md), [Express](docs/learning/08-express.md), [клиент и сервер](docs/learning/11-client-server-architecture.md), [REST API](docs/learning/12-rest-api.md), [middleware](docs/learning/14-middleware.md), [PostgreSQL](docs/learning/15-postgresql.md), [основы SQL](docs/learning/16-sql-basics.md), [связи и JOIN](docs/learning/17-joins-and-relations.md), [вход и права](docs/learning/18-authentication.md), [JWT и cookie](docs/learning/19-jwt-and-cookies.md), [обработка ошибок](docs/learning/23-error-handling.md)

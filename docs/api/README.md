@@ -2,22 +2,34 @@
 
 Базовый адрес: `http://localhost:3000/api/v1`. Данные передаются в формате JSON.
 
-До Phase 4 входа нет: запросы выполняются от имени первого администратора, а сервер отвечает только на том компьютере, где запущен.
+Все адреса, кроме `/health`, `/ready`, `/auth/login` и `/auth/logout`, требуют входа. Сессия хранится в cookie `undercore_session`, браузер и Postman прикладывают её сами.
+
+| Роль          | Что видит                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | Все кампании и пользователей                                                                                        |
+| `media_buyer` | Только назначенные кампании, их статистику и заметки. Dashboard и источники считаются по ним. `/users` отвечает 403 |
+
+Чужая кампания отвечает 404, как несуществующая. Медиабайер может назначать кампании только себе, иначе 403.
+
+Запросы `POST`, `PATCH` и `DELETE` со страниц других сайтов отклоняются с кодом `INVALID_ORIGIN`.
 
 ## Как попробовать
 
 1. Запустите базу и сервер: `npm run dev:server`.
-2. Откройте в браузере <http://localhost:3000/api/v1/campaigns?limit=2>.
+2. Запустите ещё клиент, `npm run dev:client`, войдите и откройте <http://localhost:5173/api/v1/campaigns?limit=2>.
 3. Для остальных методов импортируйте в Postman файл [undercore.postman_collection.json](undercore.postman_collection.json). Запускайте папки сверху вниз: запрос **Create a campaign** запоминает номер новой кампании для следующих.
 
 То же самое в PowerShell:
 
 ```powershell
 $api = "http://localhost:3000/api/v1"
-(Invoke-RestMethod "$api/dashboard/summary").data.current
+$login = @{ email = "demo@undercore.example"; password = "underdemo" } | ConvertTo-Json
+Invoke-RestMethod "$api/auth/login" -Method Post -ContentType "application/json" -Body $login -SessionVariable session
+
+(Invoke-RestMethod "$api/dashboard/summary" -WebSession $session).data.current
 
 $body = @{ dailyBudget = "250.00" } | ConvertTo-Json
-Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/json" -Body $body
+Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/json" -Body $body -WebSession $session
 ```
 
 ## Адреса
@@ -25,6 +37,14 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | Метод и адрес                    | Что делает                                                | Успех |
 | -------------------------------- | --------------------------------------------------------- | ----- |
 | `GET /health`, `GET /ready`      | Состояние сервера и базы                                  | 200   |
+| `POST /auth/login`               | Вход                                                      | 200   |
+| `POST /auth/logout`              | Выход в этом браузере, повтор безопасен                   | 204   |
+| `GET /auth/me`                   | Кто вошёл                                                 | 200   |
+| `PATCH /auth/me`                 | Меняет своё имя                                           | 200   |
+| `PATCH /auth/password`           | Меняет свой пароль, завершает остальные сессии            | 204   |
+| `GET /users`, `GET /users/:id`   | Пользователи, только для администратора                   | 200   |
+| `POST /users`                    | Создаёт пользователя, только для администратора           | 201   |
+| `PATCH /users/:id`               | Меняет данные, роль, пароль или `isActive`, только он же  | 200   |
 | `GET /campaigns`                 | Список кампаний с показателями                            | 200   |
 | `GET /campaigns/:id`             | Одна кампания                                             | 200   |
 | `POST /campaigns`                | Создаёт кампанию                                          | 201   |
@@ -67,6 +87,23 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 ## Тело запроса
 
+**Вход:** `{ "email": "...", "password": "...", "remember": true }`. Без `remember` сессия длится до 12 часов и исчезает вместе с браузером, с ним 30 дней.
+
+**Смена пароля:** `{ "currentPassword": "...", "newPassword": "..." }`. Новый пароль: от 12 символов и до 72 байт.
+
+**Пользователь.** При создании обязательны все четыре поля. Для `PATCH` хватит одного, там же доступно `isActive`.
+
+```json
+{
+  "fullName": "Nora New",
+  "email": "nora@example.com",
+  "role": "media_buyer",
+  "password": "a long first password"
+}
+```
+
+Новый пароль и отключение завершают сессии этого пользователя. Нельзя отключить себя, снять с себя роль администратора и сделать администратором того, у кого есть кампании: ответ 409.
+
 **Кампания.** При создании обязательны все поля, кроме `status` (по умолчанию `draft`). Для `PATCH` хватит одного.
 
 ```json
@@ -81,7 +118,7 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 }
 ```
 
-`trafficSourceId` должен указывать на неархивный источник, `assignedUserId` на активного медиабайера.
+`trafficSourceId` должен указывать на неархивный источник, `assignedUserId` на активного медиабайера. Медиабайер может не передавать `assignedUserId`: кампания достанется ему.
 
 **Статистика.** Дата нужна только для `POST`: от сегодняшнего дня и до 89 дней назад. Кликов не больше, чем показов, конверсий не больше, чем кликов.
 
@@ -140,15 +177,19 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 `details` есть только у `VALIDATION_ERROR`. Если лишнее поле, `field` равно `body` или `query`.
 
-| Статус | `code`                             | Когда                                                              |
-| ------ | ---------------------------------- | ------------------------------------------------------------------ |
-| 400    | `INVALID_JSON`, `BAD_REQUEST`      | Тело или адрес нельзя прочитать                                    |
-| 403    | `FORBIDDEN`                        | Запрос не с этого компьютера или `NODE_ENV=production`, до Phase 4 |
-| 404    | `NOT_FOUND`                        | Нет такого адреса или записи                                       |
-| 409    | `CONFLICT`                         | Запрос правильный, но состояние данных мешает: кампания в архиве   |
-| 413    | `PAYLOAD_TOO_LARGE`                | Тело больше 100 КБ                                                 |
-| 422    | `VALIDATION_ERROR`                 | Неправильные значения                                              |
-| 500    | `INTERNAL_ERROR`                   | Ошибка в коде. Подробности в логе сервера                          |
-| 503    | `DATABASE_UNAVAILABLE`, `NO_USERS` | База недоступна или пуста                                          |
+| Статус | `code`                        | Когда                                                            |
+| ------ | ----------------------------- | ---------------------------------------------------------------- |
+| 400    | `INVALID_JSON`, `BAD_REQUEST` | Тело или адрес нельзя прочитать                                  |
+| 401    | `UNAUTHENTICATED`             | Нет сессии, она истекла или отозвана                             |
+| 401    | `INVALID_CREDENTIALS`         | Неправильный email или пароль                                    |
+| 403    | `FORBIDDEN`                   | Действие не для этой роли                                        |
+| 403    | `INVALID_ORIGIN`              | Запрос отправила страница другого сайта                          |
+| 404    | `NOT_FOUND`                   | Нет такого адреса или записи                                     |
+| 409    | `CONFLICT`                    | Запрос правильный, но состояние данных мешает: кампания в архиве |
+| 413    | `PAYLOAD_TOO_LARGE`           | Тело больше 100 КБ                                               |
+| 422    | `VALIDATION_ERROR`            | Неправильные значения                                            |
+| 429    | `TOO_MANY_ATTEMPTS`           | 5 неправильных паролей за 15 минут, ждать `Retry-After` секунд   |
+| 500    | `INTERNAL_ERROR`              | Ошибка в коде. Подробности в логе сервера                        |
+| 503    | `DATABASE_UNAVAILABLE`        | База недоступна                                                  |
 
 В каждом ответе есть заголовок `X-Request-Id`. По этому номеру запрос можно найти в логе.

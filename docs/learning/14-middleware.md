@@ -16,21 +16,21 @@ Middleware в Express это функция `(req, res, next)`. Она може�
 
 Подключить её можно на разных уровнях:
 
-| Уровень      | Пример из проекта                                             | Для каких запросов |
-| ------------ | ------------------------------------------------------------- | ------------------ |
-| Приложение   | `app.use(requestId)`                                          | Для всех           |
-| Группа       | `app.use('/api/v1/campaigns', temporaryUser, campaignRoutes)` | Для одного раздела |
-| Один маршрут | `campaignRoutes.post('/', validate(...), ...)`                | Для одного адреса  |
+| Уровень      | Пример из проекта                                           | Для каких запросов |
+| ------------ | ----------------------------------------------------------- | ------------------ |
+| Приложение   | `app.use(requestId)`                                        | Для всех           |
+| Группа       | `app.use('/api/v1/campaigns', requireAuth, campaignRoutes)` | Для одного раздела |
+| Один маршрут | `campaignRoutes.post('/', validate(...), ...)`              | Для одного адреса  |
 
 ## 3. Пример из проекта
 
-`POST /api/v1/campaigns` проходит семь функций: `requestId`, `requestLogger`, `helmet`, `express.json`, `temporaryUser`, `validate`, `createCampaign`. Если `dailyBudget` неправильный, цепочка прервётся на `validate`, и до базы запрос на создание не дойдёт.
+`POST /api/v1/campaigns` проходит девять функций: `requestId`, `requestLogger`, `helmet`, `verifyOrigin`, `express.json`, `cookieParser`, `requireAuth`, `validate`, `createCampaign`. Если `dailyBudget` неправильный, цепочка прервётся на `validate`, и до базы запрос на создание не дойдёт.
 
 ## 4. Файлы
 
 - [server/src/app.js](../../server/src/app.js)
 - [server/src/middleware/validate.js](../../server/src/middleware/validate.js)
-- [server/src/middleware/temporaryUser.js](../../server/src/middleware/temporaryUser.js)
+- [server/src/middleware/requireAuth.js](../../server/src/middleware/requireAuth.js)
 - [server/src/validators/common.js](../../server/src/validators/common.js)
 
 ## 5. Построчный разбор
@@ -73,9 +73,9 @@ export function validate(schemas) {
 
 Если убрать `next()`, правильные запросы зависнут, а неправильные продолжат получать 422. Такую ошибку легко не заметить, если тестировать только отказы.
 
-### Почему `temporaryUser` подключён к разделам, а не ко всему `/api/v1`
+### Почему `requireAuth` подключён к разделам, а не ко всему `/api/v1`
 
-Сначала он стоял на `/api/v1` целиком, и тест нашёл ошибку: несуществующий адрес `/api/v1/unknown` стал обращаться к базе. Без базы вместо 404 приходила ошибка сервера. Middleware стоит подключать ровно там, где он нужен.
+Проверка пользователя сначала стояла на `/api/v1` целиком, и тест нашёл ошибку: несуществующий адрес `/api/v1/unknown` стал обращаться к базе. Без базы вместо 404 приходила ошибка сервера. Middleware стоит подключать ровно там, где он нужен.
 
 ## 6. Частые ошибки новичков
 
@@ -108,4 +108,4 @@ export function validate(schemas) {
 
 ## 10. Дополнительно
 
-Напишите функцию `requireRole(role)`, которая возвращает middleware: пропускает, если `req.user.role` равен `role`, иначе бросает `AppError` со статусом 403. Она понадобится в Phase 4.
+Напишите функцию `requireRole(role)`, которая возвращает middleware: пропускает, если `req.user.role` равен `role`, иначе бросает `AppError` со статусом 403. Сравните с готовой в `requireAuth.js`.

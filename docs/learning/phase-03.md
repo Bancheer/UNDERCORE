@@ -13,14 +13,14 @@ git switch main
 git pull
 npm install
 npm run db:migrate
-npm run dev:server
+npm run dev
 ```
 
-Если база пустая, выполните ещё `npm run db:seed`. Затем откройте:
+Если база пустая, выполните ещё `npm run db:seed`. С Phase 4 сначала нужно войти, как описано в [разборе Phase 4](phase-04.md). Затем откройте:
 
-- <http://localhost:3000/api/v1/dashboard/summary>
-- <http://localhost:3000/api/v1/campaigns?sort=roi&order=asc&limit=3>
-- <http://localhost:3000/api/v1/campaigns?stauts=active>, здесь намеренная опечатка
+- <http://localhost:5173/api/v1/dashboard/summary>
+- <http://localhost:5173/api/v1/campaigns?sort=roi&order=asc&limit=3>
+- <http://localhost:5173/api/v1/campaigns?stauts=active>, здесь намеренная опечатка
 
 Запросы, которые меняют данные, готовы в [коллекции Postman](../api/undercore.postman_collection.json).
 
@@ -37,7 +37,7 @@ npm run test:integration
 `PATCH /api/v1/campaigns/433` с телом `{ "dailyBudget": "250" }`:
 
 1. `express.json` превращает текст в объект `req.body`.
-2. `temporaryUser` проверяет, что запрос с этого компьютера, и записывает `req.user`.
+2. `requireAuth` узнаёт, кто отправил запрос, и записывает `req.user`. До Phase 4 здесь была временная замена входа.
 3. `validate` проверяет номер и бюджет. Результат лежит в `req.valid`.
 4. Контроллер `updateCampaign` передаёт сервису пользователя, номер и поля.
 5. Сервис начинает транзакцию и читает кампанию с блокировкой `FOR UPDATE`.
@@ -58,7 +58,6 @@ npm run test:integration
 | [statisticsService.js](../../server/src/services/statisticsService.js)                              | Ручной ввод статистики           | Можно будет исправить импортированные данные          |
 | [compareMetrics.js](../../server/src/services/compareMetrics.js)                                    | Сравнение с прошлым периодом     | Не будет процентов роста                              |
 | [validate.js](../../server/src/middleware/validate.js) и [validators/](../../server/src/validators) | Проверка запроса                 | Неправильные данные дойдут до базы, ответом будет 500 |
-| [temporaryUser.js](../../server/src/middleware/temporaryUser.js)                                    | Временная замена входа           | В журнал нечего записать как автора                   |
 
 ## Разбор: почему ROI считается из сумм
 
@@ -105,7 +104,7 @@ conditions.push(`c.country_code = ${addParam(filters.country)}`);
 
 ## Чего пока нет
 
-- Входа и прав. До Phase 4 любой запрос выполняется от имени администратора, поэтому API закрыт для других компьютеров.
+- Входа и прав. Они появились в [Phase 4](phase-04.md).
 - API отчётов, управления источниками и чтения журнала. Они появятся вместе со страницами в Phase 5.
 - Импорта статистики. Это Phase 6.
 

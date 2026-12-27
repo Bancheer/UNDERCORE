@@ -33,6 +33,8 @@
 
 ## 5. Построчный разбор: `apiClient.js`
 
+Код сокращён: с Phase 4 функция умеет отправлять ещё и `POST` с `PATCH`.
+
 ```js
 const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
