@@ -9,12 +9,14 @@
   },
   "workspaces": [
     "client",
-    "server"
+    "server",
+    "mock-api"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others --names server,client --prefix-colors yellow,cyan \"npm run dev:server\" \"npm run dev:client\"",
+    "dev": "concurrently --kill-others --names server,client,mock --prefix-colors yellow,cyan,magenta \"npm run dev:server\" \"npm run dev:client\" \"npm run dev:mock\"",
     "dev:server": "npm run dev --workspace server",
     "dev:client": "npm run dev --workspace client",
+    "dev:mock": "npm run dev --workspace mock-api",
     "build": "npm run build --workspace client",
     "start": "npm run start --workspace server",
     "test": "npm run test --workspaces",
