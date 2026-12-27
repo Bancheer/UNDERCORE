@@ -32,6 +32,11 @@
   background: var(--negative-subtle);
 }
 
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+}
+
 .demo {
   display: grid;
   justify-items: start;

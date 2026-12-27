@@ -19,6 +19,16 @@ export function notFoundError(name) {
   return new AppError(404, 'NOT_FOUND', `${name} was not found`);
 }
 
+/** We do not know who sends the request. */
+export function unauthenticatedError() {
+  return new AppError(401, 'UNAUTHENTICATED', 'Sign in to continue');
+}
+
+/** We know who it is, but this person may not do it. */
+export function forbiddenError(message) {
+  return new AppError(403, 'FORBIDDEN', message);
+}
+
 /** The request is correct, but the current state of the data does not allow it. */
 export function conflictError(message) {
   return new AppError(409, 'CONFLICT', message);

@@ -1,10 +1,10 @@
 import { HIGH_PERFORMANCE_ROI } from '../constants/campaigns.js';
-import { ApiError } from '../services/apiClient.js';
 import { addDays, getPreviousRange, getToday, listDays } from '../utils/dates.js';
 import {
   findById,
   getRowsFor,
   groupByCampaign,
+  isVisibleToDemoUser,
   logActivity,
   getNextId,
   matchesFilters,
@@ -16,9 +16,7 @@ import {
 } from './demoStore.js';
 import { calculateMetrics, compareMetrics, sumStatistics } from './metrics.js';
 
-/* TEMPORARY backend: login, dashboard and campaigns. See demoStore.js. */
-
-export const DEMO_ACCOUNT = { email: 'demo@undercore.example', password: 'underdemo' };
+/* TEMPORARY backend: dashboard and campaigns. See demoStore.js. */
 
 export function toCampaignResponse(campaign, rows) {
   return {
@@ -33,25 +31,6 @@ export function toCampaignResponse(campaign, rows) {
     createdAt: campaign.createdAt,
     ...calculateMetrics(sumStatistics(rows)),
   };
-}
-
-// ---------- Authentication ----------
-
-/** POST /auth/login */
-export async function login({ email, password }) {
-  const isCorrect =
-    email.trim().toLowerCase() === DEMO_ACCOUNT.email &&
-    password === DEMO_ACCOUNT.password;
-
-  if (!isCorrect) {
-    throw new ApiError('INVALID_CREDENTIALS', 'Email or password is incorrect');
-  }
-  return { ...store.users[0] };
-}
-
-/** GET /auth/me. Always the demo administrator: there are no real sessions yet. */
-export async function getCurrentUser() {
-  return { ...store.users[0] };
 }
 
 // ---------- Dashboard ----------
@@ -237,7 +216,7 @@ export async function getFilterOptions() {
       label: archivedAt ? `${name} (archived)` : name,
     })),
     buyers: store.users
-      .filter((user) => user.role === 'media_buyer')
+      .filter((user) => user.role === 'media_buyer' && isVisibleToDemoUser(user.id))
       .map((user) => ({
         value: String(user.id),
         label: user.isActive ? user.fullName : `${user.fullName} (inactive)`,

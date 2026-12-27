@@ -1,12 +1,11 @@
-import bcrypt from 'bcrypt';
 import { withTransaction } from '../../src/config/database.js';
 import { env } from '../../src/config/env.js';
+import { hashPassword } from '../../src/services/passwords.js';
 import { assertDemoDataAllowed } from '../demoGuard.js';
 import { createDemoData } from './demoData.js';
 
 /** The password of every demo account. It is public, so it must never leave this computer. */
 export const DEMO_PASSWORD = 'underdemo';
-const BCRYPT_COST = 10;
 
 /**
  * Inserts all rows with one query. The rows travel as one JSON parameter, and PostgreSQL
@@ -35,7 +34,7 @@ async function moveIdCounter(client, table) {
 }
 
 async function addPasswordHash(user) {
-  return { ...user, password_hash: await bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST) };
+  return { ...user, password_hash: await hashPassword(DEMO_PASSWORD) };
 }
 
 /** Fills an empty local database. Returns the number of rows in each group. */

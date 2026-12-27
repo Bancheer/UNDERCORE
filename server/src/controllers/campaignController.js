@@ -8,13 +8,13 @@ import { sendSuccess } from '../utils/response.js';
  */
 
 export async function listCampaigns(req, res) {
-  const { rows, meta } = await campaignService.listCampaigns(req.valid.query);
+  const { rows, meta } = await campaignService.listCampaigns(req.user, req.valid.query);
   sendSuccess(res, rows, { meta });
 }
 
 export async function getCampaign(req, res) {
   const { params, query } = req.valid;
-  sendSuccess(res, await campaignService.getCampaign(params.id, query));
+  sendSuccess(res, await campaignService.getCampaign(req.user, params.id, query));
 }
 
 export async function createCampaign(req, res) {
@@ -49,7 +49,8 @@ export async function duplicateCampaign(req, res) {
 
 export async function listStatistics(req, res) {
   const { params, query } = req.valid;
-  sendSuccess(res, await statisticsService.listCampaignStatistics(params.id, query));
+  const rows = await statisticsService.listCampaignStatistics(req.user, params.id, query);
+  sendSuccess(res, rows);
 }
 
 export async function addStatistics(req, res) {
@@ -59,7 +60,7 @@ export async function addStatistics(req, res) {
 }
 
 export async function listNotes(req, res) {
-  sendSuccess(res, await campaignService.listNotes(req.valid.params.id));
+  sendSuccess(res, await campaignService.listNotes(req.user, req.valid.params.id));
 }
 
 export async function addNote(req, res) {

@@ -3,6 +3,8 @@ import { insertCampaignActivity } from '../repositories/activityLogRepository.js
 import { findStoredCampaign } from '../repositories/campaignRepository.js';
 import * as statisticsRepository from '../repositories/statisticsRepository.js';
 import { conflictError, notFoundError, validationError } from '../utils/AppError.js';
+import { canAccess, getOwnerId } from './access.js';
+import { findCampaignOrFail } from './campaignService.js';
 
 /** A visitor sees the ad, then clicks, then buys, so every next number is not bigger. */
 export function assertFunnel({ impressions, clicks, conversions }) {
@@ -19,20 +21,19 @@ export function assertFunnel({ impressions, clicks, conversions }) {
   }
 }
 
-export async function listStatistics({ page, limit, ...filters }) {
+export async function listStatistics(user, { page, limit, ...filters }) {
   const { rows, total } = await statisticsRepository.listStatistics({
     ...filters,
+    ownerId: getOwnerId(user),
     limit,
     offset: (page - 1) * limit,
   });
   return { rows, meta: { page, limit, total } };
 }
 
-export async function listCampaignStatistics(campaignId, range) {
+export async function listCampaignStatistics(user, campaignId, range) {
   // Without this check an unknown campaign would look like a campaign without statistics
-  if (!(await findStoredCampaign(campaignId))) {
-    throw notFoundError('Campaign');
-  }
+  await findCampaignOrFail(user, campaignId);
   return statisticsRepository.listCampaignStatistics(campaignId, range);
 }
 
@@ -40,11 +41,7 @@ export async function addStatistics(user, campaignId, input) {
   assertFunnel(input);
 
   return withTransaction(async (client) => {
-    const campaign = await findStoredCampaign(campaignId, client);
-    if (!campaign) {
-      throw notFoundError('Campaign');
-    }
-
+    const campaign = await findCampaignOrFail(user, campaignId, client);
     const statistics = await statisticsRepository.insertManualStatistics(
       client,
       campaignId,
@@ -67,7 +64,9 @@ export async function addStatistics(user, campaignId, input) {
 export async function updateStatistics(user, id, changes) {
   return withTransaction(async (client) => {
     const existing = await statisticsRepository.lockStatistics(client, id);
-    if (!existing) {
+    // A record has no owner of its own, it belongs to the owner of the campaign
+    const campaign = existing && (await findStoredCampaign(existing.campaignId, client));
+    if (!campaign || !canAccess(user, campaign.assignedUserId)) {
       throw notFoundError('Statistics record');
     }
     if (existing.dataSource !== 'manual') {
@@ -79,7 +78,6 @@ export async function updateStatistics(user, id, changes) {
     assertFunnel(values);
     const statistics = await statisticsRepository.updateStatistics(client, id, values);
 
-    const campaign = await findStoredCampaign(existing.campaignId, client);
     await insertCampaignActivity(client, {
       userId: user.id,
       action: 'edited statistics',

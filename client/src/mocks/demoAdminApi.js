@@ -1,10 +1,10 @@
 import { ApiError } from '../services/apiClient.js';
 import { addDays, getToday } from '../utils/dates.js';
-import { DEMO_ACCOUNT } from './demoApi.js';
 import {
   findById,
   getNextId,
   getRowsFor,
+  isDemoAdmin,
   logActivity,
   paginate,
   simulateState,
@@ -105,7 +105,7 @@ export async function saveUser(id, input) {
     throw new ApiError('CONFLICT', 'A user with this email already exists');
   }
   // Otherwise the last administrator could lock everyone out.
-  if (id === store.users[0].id && fields.role !== 'admin') {
+  if (id === store.currentUserId && fields.role !== 'admin') {
     throw new ApiError('CONFLICT', 'You cannot remove your own administrator role');
   }
   if (id && fields.role === 'admin' && findById(store.users, id).role !== 'admin') {
@@ -133,7 +133,7 @@ export async function saveUser(id, input) {
 
 /** PATCH /users/:id with the is_active field only */
 export async function setUserActive(id, isActive) {
-  if (id === store.users[0].id) {
+  if (id === store.currentUserId) {
     throw new ApiError('CONFLICT', 'You cannot deactivate your own account');
   }
   const user = findById(store.users, id);
@@ -248,7 +248,8 @@ function createCampaignNotifications(date) {
 }
 
 function createSyncNotifications() {
-  if (!store.settings.syncResult) {
+  // Integrations are a matter of administrators
+  if (!store.settings.syncResult || !isDemoAdmin()) {
     return [];
   }
   return store.syncLogs.map((log) => ({
@@ -331,26 +332,11 @@ export async function getUserOptions() {
 /** GET /settings */
 export async function getSettings() {
   await simulateState();
-  const { fullName, email } = store.users[0];
-  return { profile: { fullName, email }, alerts: { ...store.settings } };
-}
-
-/** PATCH /auth/me */
-export async function saveProfile({ fullName }) {
-  store.users[0].fullName = fullName.trim();
-  logUser('updated', store.users[0]);
+  return { alerts: { ...store.settings } };
 }
 
 /** PATCH /settings/alerts */
 export async function saveAlerts(alerts) {
   store.settings = { ...alerts };
   logActivity('updated', 'settings', { id: 1, name: 'Notification rules' });
-}
-
-/** PATCH /auth/password */
-export async function changePassword({ currentPassword, newPassword }) {
-  if (currentPassword !== DEMO_ACCOUNT.password) {
-    throw new ApiError('INVALID_CREDENTIALS', 'The current password is incorrect');
-  }
-  DEMO_ACCOUNT.password = newPassword;
 }

@@ -11,6 +11,8 @@ export function requestLogger(req, res, next) {
       // The query string is left out because it may contain private data.
       path: req.originalUrl.split('?')[0],
       statusCode: res.statusCode,
+      // Only the id: names and emails do not belong in a log
+      userId: req.user?.id,
       durationMs: Math.round(performance.now() - startedAt),
     });
   });

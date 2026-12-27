@@ -12,11 +12,13 @@ const FORM_STATUSES = CAMPAIGN_STATUSES.filter((status) => status.value !== 'arc
 
 /** Creates a campaign, or edits one when "campaign" is given. */
 export function CampaignFormModal({ campaign, options, onSaved, onClose }) {
+  // A media buyer has only one choice: themselves
+  const onlyBuyer = options.buyers.length === 1 ? options.buyers[0].value : '';
   const form = useForm({
     initialValues: {
       name: campaign?.name ?? '',
       trafficSourceId: String(campaign?.trafficSource.id ?? ''),
-      assignedUserId: String(campaign?.assignedUser.id ?? ''),
+      assignedUserId: String(campaign?.assignedUser.id ?? onlyBuyer),
       countryCode: campaign?.countryCode ?? '',
       vertical: campaign?.vertical ?? '',
       dailyBudget: campaign?.dailyBudget ?? '',

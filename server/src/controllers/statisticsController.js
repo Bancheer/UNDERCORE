@@ -2,7 +2,10 @@ import * as statisticsService from '../services/statisticsService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function listStatistics(req, res) {
-  const { rows, meta } = await statisticsService.listStatistics(req.valid.query);
+  const { rows, meta } = await statisticsService.listStatistics(
+    req.user,
+    req.valid.query,
+  );
   sendSuccess(res, rows, { meta });
 }
 

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
+import { AuthProvider } from './context/AuthProvider.jsx';
 import { AppShell } from './layouts/AppShell.jsx';
+import { RequireAuth, RequireRole } from './layouts/RequireAuth.jsx';
 import { ActivityPage } from './pages/activity/ActivityPage.jsx';
 import { CampaignsPage } from './pages/campaigns/CampaignsPage.jsx';
 import { IntegrationsPage } from './pages/integrations/IntegrationsPage.jsx';
@@ -38,24 +40,30 @@ const reports = lazyPage(() => import('./pages/reports/ReportsPage.jsx'), 'Repor
 
 export function App() {
   return (
-    <Routes>
-      <Route path="login" element={<LoginPage />} />
-      {/* Pages open without login until Phase 4 adds real sessions. */}
-      <Route element={<AppShell />}>
-        <Route index element={overview} />
-        <Route path="campaigns" element={<CampaignsPage />} />
-        <Route path="campaigns/:campaignId" element={campaignDetails} />
-        <Route path="analytics" element={analytics} />
-        <Route path="reports" element={reports} />
-        <Route path="traffic-sources" element={<SourcesPage />} />
-        <Route path="integrations" element={<IntegrationsPage />} />
-        <Route path="team" element={<TeamPage />} />
-        <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="activity-logs" element={<ActivityPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="system" element={<SystemStatusPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="login" element={<LoginPage />} />
+        <Route element={<RequireAuth />}>
+          <Route element={<AppShell />}>
+            <Route index element={overview} />
+            <Route path="campaigns" element={<CampaignsPage />} />
+            <Route path="campaigns/:campaignId" element={campaignDetails} />
+            <Route path="analytics" element={analytics} />
+            <Route path="reports" element={reports} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="system" element={<SystemStatusPage />} />
+            {/* The same pages have adminOnly in constants/navigation.js */}
+            <Route element={<RequireRole role="admin" />}>
+              <Route path="traffic-sources" element={<SourcesPage />} />
+              <Route path="integrations" element={<IntegrationsPage />} />
+              <Route path="team" element={<TeamPage />} />
+              <Route path="activity-logs" element={<ActivityPage />} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </AuthProvider>
   );
 }

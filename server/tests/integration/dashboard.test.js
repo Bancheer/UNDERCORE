@@ -1,17 +1,17 @@
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
-import { closeDatabase, pool } from '../../src/config/database.js';
+import { closeDatabase } from '../../src/config/database.js';
 import {
+  ADMIN,
   createFixture,
   daysAgo,
   FACEBOOK,
   GOOGLE,
   insertCampaign,
   insertStatistics,
+  signInAs,
 } from '../helpers/fixture.js';
 
-const api = request(createApp());
+const api = signInAs(ADMIN);
 const URL = '/api/v1/dashboard';
 const PERIOD = { from: daysAgo(3), to: daysAgo(1) }; // three days
 let small;
@@ -143,15 +143,5 @@ describe('GET /traffic-sources', () => {
       { name: 'Google Ads', campaigns: 1, spend: '1000.00', roi: -20 },
       { name: 'Old Ads', status: 'archived', campaigns: 0, spend: '0.00', roi: null },
     ]);
-  });
-});
-
-describe('without users', () => {
-  it('explains what to do', async () => {
-    await pool.query('UPDATE users SET is_active = false');
-    const response = await api.get(`${URL}/summary`);
-
-    expect(response.status).toBe(503);
-    expect(response.body.error.code).toBe('NO_USERS');
   });
 });

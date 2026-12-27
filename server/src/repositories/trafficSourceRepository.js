@@ -1,4 +1,5 @@
 import { pool } from '../config/database.js';
+import { requireOwnerId } from './campaignFilters.js';
 import { METRICS_SQL, TOTALS_SQL } from './metricsSql.js';
 
 export async function findTrafficSourceById(client, id) {
@@ -9,8 +10,11 @@ export async function findTrafficSourceById(client, id) {
   return rows[0];
 }
 
-/** All sources with their totals. LEFT JOIN keeps a source without campaigns. */
-export async function listTrafficSources({ from, to }) {
+/**
+ * All sources with their totals. LEFT JOIN keeps a source without campaigns.
+ * Everyone sees every source, but the numbers include only the campaigns of ownerId.
+ */
+export async function listTrafficSources({ from, to, ownerId }) {
   const { rows } = await pool.query(
     `SELECT
        ts.id,
@@ -26,6 +30,7 @@ export async function listTrafficSources({ from, to }) {
          COUNT(*) AS campaigns,
          COUNT(*) FILTER (WHERE status = 'active') AS active_campaigns
        FROM campaigns
+       WHERE $3::bigint IS NULL OR assigned_user_id = $3
        GROUP BY traffic_source_id
      ) counts ON counts.traffic_source_id = ts.id
      LEFT JOIN (
@@ -33,10 +38,11 @@ export async function listTrafficSources({ from, to }) {
        FROM campaign_statistics s
        JOIN campaigns c ON c.id = s.campaign_id
        WHERE s.date BETWEEN $1 AND $2
+         AND ($3::bigint IS NULL OR c.assigned_user_id = $3)
        GROUP BY c.traffic_source_id
      ) t ON t.traffic_source_id = ts.id
      ORDER BY ts.name`,
-    [from, to],
+    [from, to, requireOwnerId({ ownerId })],
   );
   return rows;
 }

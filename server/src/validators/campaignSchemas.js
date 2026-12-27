@@ -39,6 +39,8 @@ const campaignFields = z.strictObject({
 
 export const createCampaignBody = campaignFields.extend({
   status: campaignFields.shape.status.default('draft'),
+  // Required only for an administrator, see getAssignee() in campaignService.js
+  assignedUserId: id.optional(),
 });
 
 /** PATCH changes only the fields that are sent, but an empty request is a mistake. */

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { closeDatabase, pool } from '../src/config/database.js';
 import { getMigrationStatus, runMigrations } from './migrator.js';
@@ -10,6 +11,26 @@ async function seed() {
   const { DEMO_PASSWORD, seedDatabase } = await import('./seeds/seed.js');
   console.table(await seedDatabase());
   console.log(`Demo login: demo@undercore.example, password: ${DEMO_PASSWORD}`);
+}
+
+/**
+ * Creates an administrator, for example the first one in production, where demo accounts
+ * do not exist. The password is random and shown once: a password typed as a part of the
+ * command would stay in the history of the terminal.
+ */
+async function createAdmin(email, fullName) {
+  const { createUser } = await import('../src/services/userService.js');
+  const { createUserBody } = await import('../src/validators/userSchemas.js');
+  const password = randomBytes(15).toString('base64url');
+  const input = createUserBody.safeParse({ email, fullName, role: 'admin', password });
+
+  if (!input.success) {
+    throw new Error('Usage: npm run db:create-admin name@company.com "Full Name"');
+  }
+  const user = await createUser(null, input.data);
+  console.log(`Administrator created: ${user.email}`);
+  console.log(`Password: ${password}`);
+  console.log('It will not be shown again. Sign in and change it in the settings.');
 }
 
 /** Runs an example from the queries folder. The beginning of its name is enough. */
@@ -55,16 +76,17 @@ const COMMANDS = {
     await resetDatabase();
     await seed();
   },
+  'create-admin': createAdmin,
   query: runExample,
 };
 
-const [commandName, argument] = process.argv.slice(2);
+const [commandName, ...commandArguments] = process.argv.slice(2);
 
 try {
   if (!Object.hasOwn(COMMANDS, commandName ?? '')) {
     throw new Error(`Unknown command. Available: ${Object.keys(COMMANDS).join(', ')}`);
   }
-  await COMMANDS[commandName](argument);
+  await COMMANDS[commandName](...commandArguments);
 } catch (error) {
   // When PostgreSQL is not running, the message is empty and only the code explains it
   console.error(`Failed: ${error.message || error.code}`);

@@ -1,4 +1,16 @@
 /**
+ * ownerId limits a query to the campaigns of one user, null means all campaigns. See
+ * services/access.js. A forgotten ownerId must be an error: pg turns undefined into
+ * NULL, and a media buyer would silently get the data of everybody.
+ */
+export function requireOwnerId({ ownerId }) {
+  if (ownerId === undefined) {
+    throw new Error('ownerId is missing: use getOwnerId(user), null means everyone');
+  }
+  return ownerId;
+}
+
+/**
  * Builds the WHERE part for the filters that were sent.
  *
  * Values never become part of the SQL text. Each value goes to "params", and the text
@@ -9,6 +21,9 @@ export function buildCampaignConditions(filters, params) {
   const conditions = [];
   const addParam = (value) => `$${params.push(value)}`; // push returns the new length
 
+  if (requireOwnerId(filters) !== null) {
+    conditions.push(`c.assigned_user_id = ${addParam(filters.ownerId)}`);
+  }
   if (filters.campaignId) {
     conditions.push(`c.id = ${addParam(filters.campaignId)}`);
   }

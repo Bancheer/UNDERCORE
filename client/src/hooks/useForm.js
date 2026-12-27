@@ -1,9 +1,19 @@
 import { useState } from 'react';
 
+/** details of the API: [{ field, message }]. Only fields that the form really has. */
+function getFieldErrors({ details = [] }, values) {
+  return Object.fromEntries(
+    details
+      .filter(({ field }) => Object.hasOwn(values, field))
+      .map(({ field, message }) => [field, message]),
+  );
+}
+
 /**
  * State of a form: values, errors and saving.
  * validate(values): returns { fieldName: message }, an empty object when correct.
- * save(values): sends the values. A thrown error is shown above the buttons.
+ * save(values): sends the values. A thrown error is shown above the buttons, and if the
+ * server names the incorrect fields, next to those fields.
  */
 export function useForm({ initialValues, validate, save }) {
   const [values, setValues] = useState(initialValues);
@@ -41,7 +51,11 @@ export function useForm({ initialValues, validate, save }) {
     try {
       await save(values);
     } catch (error) {
-      setSubmitError(error.message);
+      const fieldErrors = getFieldErrors(error, values);
+      setErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length === 0) {
+        setSubmitError(error.message);
+      }
     }
     setIsSaving(false);
   }

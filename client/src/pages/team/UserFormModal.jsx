@@ -47,7 +47,7 @@ export function UserFormModal({ user, onSaved, onClose }) {
       <Select label="Role" options={USER_ROLES} {...form.bind('role')} />
       {!user && (
         <WideField>
-          Demo users cannot sign in. Passwords appear together with real accounts.
+          This page still works with demo data, so the new user cannot sign in yet.
         </WideField>
       )}
     </FormModal>

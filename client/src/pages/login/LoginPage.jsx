@@ -1,13 +1,21 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { Button } from '../../components/Button.jsx';
 import { Checkbox } from '../../components/Checkbox.jsx';
 import { IconButton } from '../../components/IconButton.jsx';
 import { Input } from '../../components/Input.jsx';
-import { DEMO_ACCOUNT, login } from '../../services/authService.js';
+import { useAuth } from '../../hooks/useAuth.js';
 import { LoginArtwork } from './LoginArtwork.jsx';
 import styles from './LoginPage.module.css';
+
+/**
+ * The account created by "npm run db:seed". Vite replaces import.meta.env.DEV with false
+ * in a production build, and the button together with the password disappears from it.
+ */
+const DEMO_ACCOUNT = import.meta.env.DEV
+  ? { email: 'demo@undercore.example', password: 'underdemo' }
+  : null;
 
 function validate({ email, password }) {
   const errors = {};
@@ -27,7 +35,13 @@ export function LoginPage() {
   const [submitError, setSubmitError] = useState(null);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const navigate = useNavigate();
+  const { status, isExpired, signIn } = useAuth();
+  const location = useLocation();
+
+  // Also works after a successful login: the status changes, and this page is left
+  if (status === 'signedIn') {
+    return <Navigate to={location.state?.from ?? '/'} replace />;
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -51,8 +65,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await login(form);
-      navigate('/');
+      await signIn(form);
     } catch (error) {
       setSubmitError(error.message);
       setIsSubmitting(false);
@@ -77,6 +90,11 @@ export function LoginPage() {
             <h1 className={styles.title}>Sign in</h1>
           </div>
 
+          {isExpired && !submitError && (
+            <p className={styles.notice} role="status">
+              Your session has ended. Sign in again.
+            </p>
+          )}
           {submitError && (
             <p className={styles.submitError} role="alert">
               {submitError}
@@ -117,13 +135,15 @@ export function LoginPage() {
             {isSubmitting ? 'Signing in' : 'Sign in'}
           </Button>
 
-          <div className={styles.demo}>
-            <p className={styles.demoLabel}>Data source / Demo</p>
-            <p>This build has no real accounts and shows synthetic data.</p>
-            <Button variant="secondary" onClick={fillDemoAccount}>
-              Fill in demo account
-            </Button>
-          </div>
+          {DEMO_ACCOUNT && (
+            <div className={styles.demo}>
+              <p className={styles.demoLabel}>Local development</p>
+              <p>The demo account exists after the command npm run db:seed.</p>
+              <Button variant="secondary" onClick={fillDemoAccount}>
+                Fill in demo account
+              </Button>
+            </div>
+          )}
         </form>
       </main>
     </div>
