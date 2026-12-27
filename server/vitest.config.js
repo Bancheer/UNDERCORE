@@ -26,6 +26,8 @@ export default defineConfig({
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
       DATABASE_URL: testDatabaseUrl,
+      JWT_SECRET: 'only-for-tests-only-for-tests-only-for-tests',
+      APP_ORIGIN: 'http://localhost:5173',
     },
   },
 });

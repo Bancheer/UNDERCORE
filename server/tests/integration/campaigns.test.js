@@ -1,6 +1,4 @@
-import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
 import { closeDatabase, pool } from '../../src/config/database.js';
 import {
   ADMIN,
@@ -15,9 +13,10 @@ import {
   insertStatistics,
   OTHER_BUYER,
   readActivity,
+  signInAs,
 } from '../helpers/fixture.js';
 
-const api = request(createApp());
+const api = signInAs(ADMIN);
 const URL = '/api/v1/campaigns';
 const INPUT = {
   name: 'Solar Quote / DE',
@@ -212,7 +211,6 @@ describe('POST /campaigns', () => {
 
     expect(response.status).toBe(422);
     expect(getFields(response).sort()).toEqual([
-      'assignedUserId',
       'countryCode',
       'dailyBudget',
       'name',

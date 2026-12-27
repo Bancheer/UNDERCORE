@@ -1,21 +1,146 @@
 import { pool } from '../config/database.js';
 
+/** Names in the API and the matching columns. */
+const COLUMNS = {
+  fullName: 'full_name',
+  email: 'email',
+  role: 'role',
+  isActive: 'is_active',
+  passwordHash: 'password_hash',
+};
+
+/** Safe to send to the client. The password hash is missing here on purpose. */
+const PUBLIC_FIELDS = `
+  id,
+  full_name     AS "fullName",
+  email,
+  role,
+  is_active     AS "isActive",
+  last_login_at AS "lastLoginAt",
+  created_at    AS "createdAt"`;
+
+/**
+ * Checks a media buyer before a campaign is assigned to them. FOR SHARE keeps the row
+ * unchanged until the transaction ends: nobody can deactivate the user in between.
+ */
 export async function findUserById(client, id) {
   const { rows } = await client.query(
-    'SELECT id, role, is_active AS "isActive" FROM users WHERE id = $1',
+    'SELECT id, role, is_active AS "isActive" FROM users WHERE id = $1 FOR SHARE',
     [id],
   );
   return rows[0];
 }
 
-/** TEMPORARY, needed by middleware/temporaryUser.js until Phase 4. */
-export async function findFirstAdmin() {
+/** Runs on every request, see middleware/requireAuth.js. */
+export async function findSessionUser(id) {
   const { rows } = await pool.query(
-    `SELECT id, full_name AS "fullName", role
-     FROM users
-     WHERE role = 'admin' AND is_active
-     ORDER BY id
-     LIMIT 1`,
+    `SELECT ${PUBLIC_FIELDS}, token_version AS "tokenVersion" FROM users WHERE id = $1`,
+    [id],
   );
   return rows[0];
+}
+
+/** For login only. lower(email) uses the unique index users_email_key. */
+export async function findCredentials(email) {
+  const { rows } = await pool.query(
+    `SELECT id, is_active AS "isActive", password_hash AS "passwordHash"
+     FROM users
+     WHERE lower(email) = lower($1)`,
+    [email],
+  );
+  return rows[0];
+}
+
+/** Returns nothing if the user was deactivated while the password was being checked. */
+export async function recordLogin(id, passwordHash) {
+  const { rows } = await pool.query(
+    `UPDATE users
+     SET last_login_at = now()
+     WHERE id = $1 AND is_active AND password_hash = $2
+     RETURNING id, full_name AS "fullName", email, role, token_version AS "tokenVersion"`,
+    [id, passwordHash],
+  );
+  return rows[0];
+}
+
+export async function listUsers() {
+  const { rows } = await pool.query(
+    `SELECT ${PUBLIC_FIELDS} FROM users ORDER BY lower(full_name), id`,
+  );
+  return rows;
+}
+
+export async function findUser(id) {
+  const { rows } = await pool.query(`SELECT ${PUBLIC_FIELDS} FROM users WHERE id = $1`, [
+    id,
+  ]);
+  return rows[0];
+}
+
+/** Reads users and locks them until the transaction ends, see lockCampaigns(). */
+export async function lockUsers(client, ids) {
+  const { rows } = await client.query(
+    `SELECT ${PUBLIC_FIELDS}, password_hash AS "passwordHash"
+     FROM users WHERE id = ANY($1) ORDER BY id FOR UPDATE`,
+    [ids],
+  );
+  return rows;
+}
+
+/** Returns nothing if the email is already taken. */
+export async function insertUser(client, { fullName, email, role, passwordHash }) {
+  const { rows } = await client.query(
+    `INSERT INTO users (full_name, email, role, password_hash)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT DO NOTHING
+     RETURNING ${PUBLIC_FIELDS}`,
+    [fullName, email, role, passwordHash],
+  );
+  const user = rows[0];
+
+  if (user) {
+    // Every user has exactly one row of settings, filled with default values
+    await client.query('INSERT INTO notification_settings (user_id) VALUES ($1)', [
+      user.id,
+    ]);
+    await client.query('INSERT INTO user_preferences (user_id) VALUES ($1)', [user.id]);
+  }
+  return user;
+}
+
+export async function isEmailTaken(client, email, exceptId) {
+  const { rows } = await client.query(
+    `SELECT EXISTS (
+       SELECT FROM users WHERE lower(email) = lower($1) AND id <> $2
+     ) AS "isTaken"`,
+    [email, exceptId],
+  );
+  return rows[0].isTaken;
+}
+
+/**
+ * Changes only the given fields. endSessions increases token_version, and every token
+ * that was created earlier stops working.
+ */
+export async function updateUser(client, id, changes, { endSessions = false } = {}) {
+  const fields = Object.keys(changes);
+  const assignments = fields.map((field, index) => `${COLUMNS[field]} = $${index + 3}`);
+
+  const { rows } = await client.query(
+    `UPDATE users
+     SET ${[...assignments, 'updated_at = now()'].join(', ')},
+         token_version = token_version + $2
+     WHERE id = $1
+     RETURNING ${PUBLIC_FIELDS}, token_version AS "tokenVersion"`,
+    [id, endSessions ? 1 : 0, ...fields.map((field) => changes[field])],
+  );
+  return rows[0];
+}
+
+export async function hasCampaigns(client, userId) {
+  const { rows } = await client.query(
+    'SELECT EXISTS (SELECT FROM campaigns WHERE assigned_user_id = $1) AS "hasCampaigns"',
+    [userId],
+  );
+  return rows[0].hasCampaigns;
 }

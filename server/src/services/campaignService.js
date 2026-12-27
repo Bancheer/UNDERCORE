@@ -4,13 +4,20 @@ import * as campaignRepository from '../repositories/campaignRepository.js';
 import * as noteRepository from '../repositories/noteRepository.js';
 import { findTrafficSourceById } from '../repositories/trafficSourceRepository.js';
 import { findUserById } from '../repositories/userRepository.js';
-import { conflictError, notFoundError, validationError } from '../utils/AppError.js';
+import {
+  conflictError,
+  forbiddenError,
+  notFoundError,
+  validationError,
+} from '../utils/AppError.js';
 import { getDefaultRange } from '../utils/dates.js';
+import { canAccess, getOwnerId, isAdmin } from './access.js';
 
 const MAX_NAME_LENGTH = 100;
 const COPY_SUFFIX = ' (copy)';
 
-export async function listCampaigns({ page, limit, ...query }) {
+export async function listCampaigns(user, { page, limit, ...filters }) {
+  const query = { ...filters, ownerId: getOwnerId(user) };
   const statusCounts = await campaignRepository.countCampaignsByStatus(query);
   const all = Object.values(statusCounts).reduce((sum, count) => sum + count, 0);
   const total = query.status ? (statusCounts[query.status] ?? 0) : all;
@@ -23,26 +30,31 @@ export async function listCampaigns({ page, limit, ...query }) {
   return { rows, meta: { page, limit, total, statusCounts: { all, ...statusCounts } } };
 }
 
-export async function getCampaign(id, range = getDefaultRange()) {
+/**
+ * Somebody else's campaign gives the same 404 as a missing one. A 403 would confirm
+ * that a campaign with this id exists.
+ */
+export async function getCampaign(user, id, range = getDefaultRange()) {
   const campaign = await campaignRepository.findCampaign(id, range);
-  if (!campaign) {
+  if (!campaign || !canAccess(user, campaign.assignedUser.id)) {
     throw notFoundError('Campaign');
   }
   return campaign;
 }
 
-async function findCampaignOrFail(id, client) {
+/** The stored campaign, if this user may see it. Also used for its statistics. */
+export async function findCampaignOrFail(user, id, client) {
   const campaign = await campaignRepository.findStoredCampaign(id, client);
-  if (!campaign) {
+  if (!campaign || !canAccess(user, campaign.assignedUserId)) {
     throw notFoundError('Campaign');
   }
   return campaign;
 }
 
 /** For changes: nobody else can edit the campaign until the transaction ends. */
-async function lockCampaign(client, id) {
+async function lockCampaign(client, user, id) {
   const [campaign] = await campaignRepository.lockCampaigns(client, [id]);
-  if (!campaign) {
+  if (!campaign || !canAccess(user, campaign.assignedUserId)) {
     throw notFoundError('Campaign');
   }
   return campaign;
@@ -78,6 +90,23 @@ async function assertReferences(client, { trafficSourceId, assignedUserId }) {
   }
 }
 
+/** Only an administrator decides who works on a campaign. */
+function assertCanAssign(user, assignedUserId) {
+  if (!isAdmin(user) && assignedUserId !== undefined && assignedUserId !== user.id) {
+    throw forbiddenError('You can assign campaigns only to yourself');
+  }
+}
+
+/** A media buyer may leave the field out: their campaign always belongs to them. */
+function getAssignee(user, assignedUserId) {
+  assertCanAssign(user, assignedUserId);
+
+  if (assignedUserId === undefined && isAdmin(user)) {
+    throw validationError([{ field: 'assignedUserId', message: 'Choose a media buyer' }]);
+  }
+  return assignedUserId ?? user.id;
+}
+
 async function insertAndLog(client, user, fields, details) {
   await assertReferences(client, fields);
   const campaign = await campaignRepository.insertCampaign(client, fields);
@@ -91,14 +120,15 @@ async function insertAndLog(client, user, fields, details) {
 }
 
 export async function createCampaign(user, input) {
-  const id = await withTransaction((client) => insertAndLog(client, user, input));
-  return getCampaign(id);
+  const fields = { ...input, assignedUserId: getAssignee(user, input.assignedUserId) };
+  const id = await withTransaction((client) => insertAndLog(client, user, fields));
+  return getCampaign(user, id);
 }
 
 /** The copy is a draft without statistics and without a link to an external system. */
 export async function duplicateCampaign(user, id) {
   const copyId = await withTransaction(async (client) => {
-    const original = await findCampaignOrFail(id, client);
+    const original = await findCampaignOrFail(user, id, client);
     const name =
       original.name.slice(0, MAX_NAME_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX;
 
@@ -109,12 +139,14 @@ export async function duplicateCampaign(user, id) {
       { copyOf: original.id },
     );
   });
-  return getCampaign(copyId);
+  return getCampaign(user, copyId);
 }
 
 export async function updateCampaign(user, id, input) {
+  assertCanAssign(user, input.assignedUserId);
+
   await withTransaction(async (client) => {
-    const before = await lockCampaign(client, id);
+    const before = await lockCampaign(client, user, id);
     if (before.status === 'archived') {
       throw conflictError('An archived campaign cannot be edited. Restore it first');
     }
@@ -145,11 +177,11 @@ export async function updateCampaign(user, id, input) {
       details: isOnlyStatus ? { status: after.status } : { fields },
     });
   });
-  return getCampaign(id);
+  return getCampaign(user, id);
 }
 
 /**
- * Archives all campaigns or none: with one unknown id nothing changes.
+ * Archives all campaigns or none: with one unknown or foreign id nothing changes.
  * Already archived ones are skipped, so a repeated request does no harm.
  * Returns how many campaigns have been archived now.
  */
@@ -157,7 +189,8 @@ export async function archiveCampaigns(user, ids) {
   const uniqueIds = [...new Set(ids)];
 
   return withTransaction(async (client) => {
-    const campaigns = await campaignRepository.lockCampaigns(client, uniqueIds);
+    const found = await campaignRepository.lockCampaigns(client, uniqueIds);
+    const campaigns = found.filter((item) => canAccess(user, item.assignedUserId));
     if (campaigns.length !== uniqueIds.length) {
       throw notFoundError(uniqueIds.length === 1 ? 'Campaign' : 'One of the campaigns');
     }
@@ -174,7 +207,7 @@ export async function archiveCampaigns(user, ids) {
 
 export async function restoreCampaign(user, id) {
   await withTransaction(async (client) => {
-    const campaign = await lockCampaign(client, id);
+    const campaign = await lockCampaign(client, user, id);
     if (campaign.status !== 'archived') {
       throw conflictError('The campaign is not archived');
     }
@@ -185,17 +218,17 @@ export async function restoreCampaign(user, id) {
       items: [campaign],
     });
   });
-  return getCampaign(id);
+  return getCampaign(user, id);
 }
 
-export async function listNotes(campaignId) {
-  await findCampaignOrFail(campaignId);
+export async function listNotes(user, campaignId) {
+  await findCampaignOrFail(user, campaignId);
   return noteRepository.listNotes(campaignId);
 }
 
 export async function addNote(user, campaignId, body) {
   return withTransaction(async (client) => {
-    const campaign = await findCampaignOrFail(campaignId, client);
+    const campaign = await findCampaignOrFail(user, campaignId, client);
     const note = await noteRepository.insertNote(client, {
       campaignId,
       authorId: user.id,

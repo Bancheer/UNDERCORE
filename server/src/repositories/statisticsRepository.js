@@ -1,4 +1,5 @@
 import { pool } from '../config/database.js';
+import { requireOwnerId } from './campaignFilters.js';
 import { METRICS_SQL } from './metricsSql.js';
 
 /** One daily row is a total of one day, so it is called "t" and uses the same formulas. */
@@ -15,14 +16,22 @@ export async function listStatistics(filters) {
   const where = `
     WHERE t.date BETWEEN $1 AND $2
       AND ($3::bigint IS NULL OR t.campaign_id = $3)
-      AND ($4::text IS NULL OR t.data_source = $4)`;
-  const params = [from, to, campaignId ?? null, dataSource ?? null];
+      AND ($4::text IS NULL OR t.data_source = $4)
+      AND ($5::bigint IS NULL
+           OR t.campaign_id IN (SELECT id FROM campaigns WHERE assigned_user_id = $5))`;
+  const params = [
+    from,
+    to,
+    campaignId ?? null,
+    dataSource ?? null,
+    requireOwnerId(filters),
+  ];
 
   const [page, count] = await Promise.all([
     pool.query(
       `SELECT ${STATISTICS_COLUMNS} FROM campaign_statistics t ${where}
        ORDER BY t.date DESC, t.campaign_id
-       LIMIT $5 OFFSET $6`,
+       LIMIT $6 OFFSET $7`,
       [...params, limit, offset],
     ),
     pool.query(`SELECT COUNT(*) AS total FROM campaign_statistics t ${where}`, params),

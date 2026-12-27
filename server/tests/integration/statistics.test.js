@@ -1,17 +1,17 @@
-import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
 import { closeDatabase, pool } from '../../src/config/database.js';
 import {
+  ADMIN,
   createFixture,
   daysAgo,
   insertCampaign,
   insertStatistics,
   readActivity,
+  signInAs,
   today,
 } from '../helpers/fixture.js';
 
-const api = request(createApp());
+const api = signInAs(ADMIN);
 const DAY = daysAgo(1);
 const INPUT = {
   date: DAY,
