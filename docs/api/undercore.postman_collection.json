@@ -1746,6 +1746,121 @@
               }
             }
           }
+        },
+        {
+          "name": "Test the connection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/1/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["integrations", "1", "test"]
+            }
+          }
+        },
+        {
+          "name": "Synchronize now",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/1/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["integrations", "1", "sync"]
+            }
+          }
+        },
+        {
+          "name": "Campaigns of the provider",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/1/campaigns",
+              "host": ["{{baseUrl}}"],
+              "path": ["integrations", "1", "campaigns"]
+            }
+          }
+        },
+        {
+          "name": "409: Binom is not configured",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/integrations/2/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["integrations", "2", "test"]
+            }
+          }
+        },
+        {
+          "name": "Last successful synchronization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sync-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["sync-status"]
+            }
+          }
         }
       ]
     },

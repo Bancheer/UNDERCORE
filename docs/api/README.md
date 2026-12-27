@@ -83,6 +83,12 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | `GET /integrations`                 | Интеграции и их последний запуск, только для администратора | 200   |
 | `PATCH /integrations/:id`           | Меняет открытые настройки, только он же                     | 200   |
 | `GET /integrations/:id/logs`        | История синхронизаций, только он же                         | 200   |
+| `POST /integrations/:id/test`       | Проверяет соединение, только он же                          | 200   |
+| `POST /integrations/:id/sync`       | Читает и сохраняет статистику, только он же                 | 200   |
+| `GET /integrations/:id/campaigns`   | Кампании внешней системы и их связи, только он же           | 200   |
+| `POST /integrations/:id/links`      | Связывает кампанию и загружает 30 дней, только он же        | 201   |
+| `DELETE /integrations/:id/links`    | Удаляет связь, статистика остаётся, только он же            | 204   |
+| `GET /sync-status`                  | Время последней успешной синхронизации, для всех            | 200   |
 
 ## Период и фильтры
 
@@ -160,7 +166,7 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 **Правила уведомлений:** любые из полей `negativeProfit`, `budgetExceeded`, `lowRoi`, `syncResult` (`true` или `false`) и `minRoi` (целое число процентов).
 
-**Интеграция:** `isEnabled`, `syncIntervalMinutes` (от 5 до 1440) для `mock` и `binom`, `chatId` для `telegram`. Ключи и токены через API не передаются никогда. **Заметка:** `{ "body": "Text" }`.
+**Интеграция:** `isEnabled`, `syncIntervalMinutes` (от 5 до 1440) для `mock` и `binom`, `chatId` для `telegram`. Ключи и токены через API не передаются никогда. **Связь:** `{ "externalId": "mock-433", "campaignId": 433 }`. Для удаления `externalId` передаётся в адресе. **Заметка:** `{ "body": "Text" }`.
 
 **Деньги передаются текстом** в обе стороны. Число JSON превратилось бы в JavaScript в двоичную дробь и могло бы потерять точность.
 
@@ -204,19 +210,21 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 `details` есть только у `VALIDATION_ERROR`. Если лишнее поле, `field` равно `body` или `query`.
 
-| Статус | `code`                        | Когда                                                            |
-| ------ | ----------------------------- | ---------------------------------------------------------------- |
-| 400    | `INVALID_JSON`, `BAD_REQUEST` | Тело или адрес нельзя прочитать                                  |
-| 401    | `UNAUTHENTICATED`             | Нет сессии, она истекла или отозвана                             |
-| 401    | `INVALID_CREDENTIALS`         | Неправильный email или пароль                                    |
-| 403    | `FORBIDDEN`                   | Действие не для этой роли                                        |
-| 403    | `INVALID_ORIGIN`              | Запрос отправила страница другого сайта                          |
-| 404    | `NOT_FOUND`                   | Нет такого адреса или записи                                     |
-| 409    | `CONFLICT`                    | Запрос правильный, но состояние данных мешает: кампания в архиве |
-| 413    | `PAYLOAD_TOO_LARGE`           | Тело больше 100 КБ                                               |
-| 422    | `VALIDATION_ERROR`            | Неправильные значения                                            |
-| 429    | `TOO_MANY_ATTEMPTS`           | 5 неправильных паролей за 15 минут, ждать `Retry-After` секунд   |
-| 500    | `INTERNAL_ERROR`              | Ошибка в коде. Подробности в логе сервера                        |
-| 503    | `DATABASE_UNAVAILABLE`        | База недоступна                                                  |
+| Статус | `code`                                                                                                               | Когда                                                                |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 400    | `INVALID_JSON`, `BAD_REQUEST`                                                                                        | Тело или адрес нельзя прочитать                                      |
+| 401    | `UNAUTHENTICATED`                                                                                                    | Нет сессии, она истекла или отозвана                                 |
+| 401    | `INVALID_CREDENTIALS`                                                                                                | Неправильный email или пароль                                        |
+| 403    | `FORBIDDEN`                                                                                                          | Действие не для этой роли                                            |
+| 403    | `INVALID_ORIGIN`                                                                                                     | Запрос отправила страница другого сайта                              |
+| 404    | `NOT_FOUND`                                                                                                          | Нет такого адреса или записи                                         |
+| 409    | `CONFLICT`                                                                                                           | Запрос правильный, но состояние данных мешает: кампания в архиве     |
+| 413    | `PAYLOAD_TOO_LARGE`                                                                                                  | Тело больше 100 КБ                                                   |
+| 422    | `VALIDATION_ERROR`                                                                                                   | Неправильные значения                                                |
+| 429    | `TOO_MANY_ATTEMPTS`                                                                                                  | 5 неправильных паролей за 15 минут, ждать `Retry-After` секунд       |
+| 500    | `INTERNAL_ERROR`                                                                                                     | Ошибка в коде. Подробности в логе сервера                            |
+| 409    | `NOT_CONFIGURED`                                                                                                     | В окружении сервера нет адреса или ключа внешней системы             |
+| 502    | `TIMEOUT`, `UNREACHABLE`, `RATE_LIMITED`, `PROVIDER_FAILED`, `ACCESS_DENIED`, `REQUEST_REJECTED`, `INVALID_RESPONSE` | Подвела внешняя система, см. [интеграции](../integrations/README.md) |
+| 503    | `DATABASE_UNAVAILABLE`                                                                                               | База недоступна                                                      |
 
 В каждом ответе есть заголовок `X-Request-Id`. По этому номеру запрос можно найти в логе.
