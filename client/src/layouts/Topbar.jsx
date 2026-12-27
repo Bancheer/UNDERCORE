@@ -6,7 +6,9 @@ import { SearchInput } from '../components/SearchInput.jsx';
 import { NAVIGATION } from '../constants/navigation.js';
 import { useDataRefresh } from '../hooks/useDataRefresh.js';
 import { useTheme } from '../hooks/useTheme.js';
-import { formatUtcTime } from '../utils/format.js';
+import { useRequest } from '../hooks/useRequest.js';
+import { getSyncStatus } from '../services/adminService.js';
+import { formatDateTime } from '../utils/format.js';
 import { NotificationsMenu } from './NotificationsMenu.jsx';
 import styles from './Topbar.module.css';
 import { UserMenu } from './UserMenu.jsx';
@@ -26,7 +28,8 @@ function getBreadcrumbs(pathname) {
 
 export function Topbar({ user, onToggleNavigation }) {
   const { theme, toggleTheme } = useTheme();
-  const { refresh, refreshedAt } = useDataRefresh();
+  const { refresh } = useDataRefresh();
+  const { data: sync } = useRequest(getSyncStatus);
   const { pathname } = useLocation();
   const [section, page] = getBreadcrumbs(pathname);
 
@@ -46,8 +49,8 @@ export function Topbar({ user, onToggleNavigation }) {
 
       <dl className={styles.facts}>
         <div className={styles.updated}>
-          <dt>Updated</dt>
-          <dd>{formatUtcTime(refreshedAt)}</dd>
+          <dt>Last sync</dt>
+          <dd>{formatDateTime(sync?.lastSuccessAt)}</dd>
         </div>
       </dl>
 

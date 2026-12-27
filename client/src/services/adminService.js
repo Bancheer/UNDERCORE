@@ -3,6 +3,8 @@ import { apiDelete, apiGet, apiGetPage, apiPatch, apiPost } from './apiClient.js
 /* Management pages, the activity log, notifications and settings. */
 
 const SYNC_LOGS_LIMIT = 20;
+/** The server gives an external system up to two minutes. */
+const PROVIDER_TIMEOUT_MS = 130_000;
 
 // ---------- Traffic sources ----------
 
@@ -66,6 +68,39 @@ export async function listIntegrations() {
 
 export function saveIntegration(id, changes) {
   return apiPatch(`/integrations/${id}`, changes);
+}
+
+export function testIntegration(id) {
+  return apiPost(`/integrations/${id}/test`, undefined, {
+    timeoutMs: PROVIDER_TIMEOUT_MS,
+  });
+}
+
+export function syncIntegration(id) {
+  return apiPost(`/integrations/${id}/sync`, undefined, {
+    timeoutMs: PROVIDER_TIMEOUT_MS,
+  });
+}
+
+/** Campaigns of the external system, each with our campaign linked to it, or null. */
+export function listProviderCampaigns({ id }) {
+  return apiGet(`/integrations/${id}/campaigns`, { timeoutMs: PROVIDER_TIMEOUT_MS });
+}
+
+export function linkCampaign(id, externalId, campaignId) {
+  return apiPost(
+    `/integrations/${id}/links`,
+    { externalId, campaignId },
+    { timeoutMs: PROVIDER_TIMEOUT_MS },
+  );
+}
+
+export function unlinkCampaign(id, externalId) {
+  return apiDelete(`/integrations/${id}/links`, { externalId });
+}
+
+export function getSyncStatus() {
+  return apiGet('/sync-status');
 }
 
 // ---------- Notifications ----------

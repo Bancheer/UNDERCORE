@@ -39,10 +39,16 @@ function toQueryString(query = {}) {
 async function sendRequest(
   method,
   path,
-  { query, body: requestBody, signal, isFile = false } = {},
+  {
+    query,
+    body: requestBody,
+    signal,
+    isFile = false,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  } = {},
 ) {
   // The request stops when the caller cancels it or when the time runs out.
-  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 
   let response;
@@ -114,14 +120,15 @@ export function apiGetFile(path, query) {
   return sendRequest('GET', path, { query, isFile: true });
 }
 
-export async function apiPost(path, body) {
-  return (await sendRequest('POST', path, { body })).data;
+/** options: { timeoutMs } for work that takes longer than usual */
+export async function apiPost(path, body, options) {
+  return (await sendRequest('POST', path, { ...options, body })).data;
 }
 
 export async function apiPatch(path, body) {
   return (await sendRequest('PATCH', path, { body })).data;
 }
 
-export async function apiDelete(path) {
-  return (await sendRequest('DELETE', path)).data;
+export async function apiDelete(path, query) {
+  return (await sendRequest('DELETE', path, { query })).data;
 }

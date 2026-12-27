@@ -100,6 +100,7 @@ const DEFAULT_ANSWERS = {
   ]),
   'GET /users': ok([{ ...BUYER, isActive: true, lastLoginAt: null, ...METRICS }]),
   'GET /integrations': ok([]),
+  'GET /sync-status': ok({ lastSuccessAt: '2026-01-15T10:00:00.000Z' }),
   'GET /notifications': page([], { unread: 0 }),
   'GET /activity-logs': page([]),
   'GET /settings': ok({

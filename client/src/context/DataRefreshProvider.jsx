@@ -6,13 +6,11 @@ import { DataRefreshContext } from './DataRefreshContext.js';
  * and every useRequest() below loads its data again.
  */
 export function DataRefreshProvider({ children }) {
-  const [state, setState] = useState(() => ({ version: 1, refreshedAt: new Date() }));
+  const [version, setVersion] = useState(1);
 
   function refresh() {
-    setState(({ version }) => ({ version: version + 1, refreshedAt: new Date() }));
+    setVersion((current) => current + 1);
   }
 
-  return (
-    <DataRefreshContext value={{ ...state, refresh }}>{children}</DataRefreshContext>
-  );
+  return <DataRefreshContext value={{ version, refresh }}>{children}</DataRefreshContext>;
 }

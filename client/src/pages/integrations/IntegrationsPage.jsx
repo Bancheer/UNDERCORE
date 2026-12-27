@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react';
+import { Link2, PlugZap, RefreshCw, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -14,11 +14,16 @@ import { useDataRefresh } from '../../hooks/useDataRefresh.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { PROVIDERS } from '../../constants/integrations.js';
-import { listIntegrations } from '../../services/adminService.js';
+import {
+  listIntegrations,
+  syncIntegration,
+  testIntegration,
+} from '../../services/adminService.js';
 import { formatDateTime, formatInteger } from '../../utils/format.js';
 import { numberColumn, textColumn } from '../shared/metricColumns.jsx';
 import { IntegrationFormModal } from './IntegrationFormModal.jsx';
 import styles from './IntegrationsPage.module.css';
+import { LinksModal } from './LinksModal.jsx';
 import { getIntervalLabel } from './syncIntervals.js';
 
 const LOG_COLUMNS = [
@@ -68,6 +73,8 @@ function getDetails({ provider, isEnabled, config, ...integration }) {
 export function IntegrationsPage() {
   const { data: integrations, error, isLoading } = useRequest(listIntegrations);
   const [configured, setConfigured] = useState(null);
+  const [linkedId, setLinkedId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const { refresh } = useDataRefresh();
   const notify = useNotify();
 
@@ -80,13 +87,21 @@ export function IntegrationsPage() {
     )
     .toSorted((a, b) => b.startedAt.localeCompare(a.startedAt));
 
+  /** A failure is a result too: it changes the status and the history on this page. */
+  async function runRequest(id, request, getMessage) {
+    setBusyId(id);
+    try {
+      notify(getMessage(await request(id)));
+    } catch (requestError) {
+      notify(requestError.message, 'error');
+    }
+    setBusyId(null);
+    refresh();
+  }
+
   return (
     <>
       <PageHeader label="06 // External systems" title="Integrations" />
-      <p className={styles.notice}>
-        <strong>Settings only.</strong> The connections themselves arrive in phase 6.
-      </p>
-
       <PanelGrid>
         {error && (
           <PanelCell>
@@ -108,6 +123,44 @@ export function IntegrationsPage() {
               </p>
               <DetailList items={getDetails(integration)} />
               <div className={styles.actions}>
+                {integration.provider !== 'telegram' && (
+                  <>
+                    <Button
+                      disabled={busyId !== null}
+                      onClick={() =>
+                        runRequest(
+                          integration.id,
+                          syncIntegration,
+                          (run) => `Synchronized: ${run.recordsProcessed} records`,
+                        )
+                      }
+                    >
+                      <RefreshCw size={14} strokeWidth={1.5} aria-hidden="true" />
+                      Sync now
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={busyId !== null}
+                      onClick={() =>
+                        runRequest(
+                          integration.id,
+                          testIntegration,
+                          () => 'The connection works',
+                        )
+                      }
+                    >
+                      <PlugZap size={14} strokeWidth={1.5} aria-hidden="true" />
+                      Test
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setLinkedId(integration.id)}
+                    >
+                      <Link2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                      Campaigns
+                    </Button>
+                  </>
+                )}
                 <Button variant="secondary" onClick={() => setConfigured(integration)}>
                   <Settings2 size={14} strokeWidth={1.5} aria-hidden="true" />
                   Configure
@@ -136,6 +189,12 @@ export function IntegrationsPage() {
         )}
       </PanelGrid>
 
+      {linkedId !== null && (
+        <LinksModal
+          integration={integrations.find((item) => item.id === linkedId)}
+          onClose={() => setLinkedId(null)}
+        />
+      )}
       {configured && (
         <IntegrationFormModal
           integration={configured}
