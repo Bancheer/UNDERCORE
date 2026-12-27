@@ -39,7 +39,7 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | `GET /health`, `GET /ready`         | Состояние сервера и базы                                          | 200   |
 | `POST /auth/login`                  | Вход                                                              | 200   |
 | `POST /auth/logout`                 | Выход в этом браузере, повтор безопасен                           | 204   |
-| `GET /auth/me`                      | Кто вошёл                                                         | 200   |
+| `GET /auth/me`                      | Кто вошёл, вместе с настройками `preferences`                     | 200   |
 | `PATCH /auth/me`                    | Меняет своё имя                                                   | 200   |
 | `PATCH /auth/password`              | Меняет свой пароль, завершает остальные сессии                    | 204   |
 | `GET /users`, `GET /users/:id`      | Пользователи, только для администратора                           | 200   |
@@ -80,6 +80,7 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | `PATCH /notifications/read-all`     | Отмечает все прочитанными                                         | 200   |
 | `GET /settings`                     | Свои настройки                                                    | 200   |
 | `PATCH /settings/alerts`            | Меняет свои правила уведомлений                                   | 200   |
+| `PATCH /settings/preferences`       | Меняет свою тему, часовой пояс и период                           | 200   |
 | `GET /integrations`                 | Интеграции и их последний запуск, только для администратора       | 200   |
 | `PATCH /integrations/:id`           | Меняет открытые настройки, только он же                           | 200   |
 | `GET /integrations/:id/logs`        | История синхронизаций, только он же                               | 200   |
@@ -106,9 +107,9 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | `page`, `limit` (до 100, по умолчанию 20)              | `/campaigns`, `/statistics`                          |
 | `limit` (до 20, по умолчанию 5), `order`               | `/dashboard/top-campaigns`                           |
 
-Для `/reports` параметр `groupBy` принимает `campaign`, `source`, `country`, `vertical`, `buyer`, `day`, `week`, `month`, `weekday`. Сортировка: `id`, `name`, `campaigns`, любой показатель и `spendChange`, `revenueChange`, `profitChange`. У `/reports/export` есть ещё `columns`: список колонок через запятую.
+Для `/reports` параметр `groupBy` принимает `campaign`, `source`, `country`, `vertical`, `buyer`, `day`, `week`, `month`, `weekday`. Сортировка: `id`, `name`, `campaigns`, любой показатель и `spendChange`, `revenueChange`, `profitChange`. Фильтр `status` работает так же, как у `/campaigns`. У `/reports/export` есть ещё `columns`: список колонок через запятую.
 
-Для `/activity-logs`: `search`, `userId`, `entityType` (`campaign`, `source`, `user`, `integration`, `settings`) и `entityId`. Для `/notifications`: `state=unread` и `type`. У обоих есть `page` и `limit`.
+Для `/activity-logs`: `search`, `userId`, `entityType` (`campaign`, `source`, `user`, `integration`, `settings`), `entityId`, `from` и `to`. Здесь можно прислать только одну дату. Для `/notifications`: `state=unread` и `type`. У обоих есть `page` и `limit`.
 
 Сортировать кампании можно по полям `id`, `name`, `status`, `trafficSource`, `assignedUser`, `countryCode`, `vertical`, `dailyBudget`, `createdAt` и по любому показателю. Кампании без значения всегда в конце.
 
