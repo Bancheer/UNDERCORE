@@ -7,11 +7,44 @@ import { createDemoData } from './demoData.js';
  * is the "database": it keeps the data in memory, so reloading the page restores the
  * original state. The other files are named after groups of future endpoints.
  */
-export const store = createDemoData();
+export const store = { ...createDemoData(), currentUserId: 1 };
 
 /** For tests: starts again from clean data. */
 export function resetDemoData(now) {
-  Object.assign(store, createDemoData(now));
+  Object.assign(store, createDemoData(now), { currentUserId: 1 });
+}
+
+export function isDemoAdmin() {
+  return store.users.find((user) => user.id === store.currentUserId).role === 'admin';
+}
+
+export function isVisibleToDemoUser(ownerId) {
+  return isDemoAdmin() || ownerId === store.currentUserId;
+}
+
+/**
+ * Shows the demo data the way the real API would show it to this person. A media buyer
+ * sees only their own campaigns. This imitates the rule and protects nothing: the whole
+ * demo data is a part of the page.
+ */
+export function setDemoUser(user) {
+  const isAnotherUser = store.currentUserId !== user.id;
+  if (isAnotherUser) {
+    resetDemoData();
+    store.currentUserId = user.id;
+  }
+
+  const known = store.users.find((item) => item.id === user.id);
+  if (known) {
+    Object.assign(known, user);
+  } else {
+    store.users.push({ ...user, isActive: true, lastLoginAt: new Date().toISOString() });
+  }
+  if (isAnotherUser) {
+    store.campaigns = store.campaigns.filter((campaign) =>
+      isVisibleToDemoUser(campaign.assignedUserId),
+    );
+  }
 }
 
 /**
@@ -51,7 +84,7 @@ export function getNextId(list) {
 export function logActivity(action, entityType, entity, details = '') {
   store.activity.unshift({
     id: getNextId(store.activity),
-    userId: store.users[0].id,
+    userId: store.currentUserId,
     action,
     entityType,
     entityId: entity.id,

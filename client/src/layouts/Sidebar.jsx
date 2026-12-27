@@ -43,23 +43,25 @@ export function Sidebar({ user, isCollapsed, isDrawerOpen, onClose }) {
           <div key={group.title} className={styles.group}>
             <p className={styles.groupTitle}>{group.title}</p>
             <ul>
-              {group.items.map(({ number, label, path, icon: Icon }) => (
-                <li key={path}>
-                  <Tooltip text={label} side="right" disabled={!isCollapsed}>
-                    <NavLink
-                      to={path}
-                      end={path === '/'}
-                      className={styles.item}
-                      aria-label={label}
-                      onClick={onClose}
-                    >
-                      <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                      <span className={styles.itemText}>{label}</span>
-                      <span className={styles.itemNumber}>{number}</span>
-                    </NavLink>
-                  </Tooltip>
-                </li>
-              ))}
+              {group.items
+                .filter((item) => !item.adminOnly || user.role === 'admin')
+                .map(({ number, label, path, icon: Icon }) => (
+                  <li key={path}>
+                    <Tooltip text={label} side="right" disabled={!isCollapsed}>
+                      <NavLink
+                        to={path}
+                        end={path === '/'}
+                        className={styles.item}
+                        aria-label={label}
+                        onClick={onClose}
+                      >
+                        <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+                        <span className={styles.itemText}>{label}</span>
+                        <span className={styles.itemNumber}>{number}</span>
+                      </NavLink>
+                    </Tooltip>
+                  </li>
+                ))}
             </ul>
           </div>
         ))}

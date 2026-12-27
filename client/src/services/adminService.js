@@ -1,7 +1,6 @@
 /* Replaced by the real API in Phase 5 and later, see campaignService.js. */
 export {
   assignCampaigns,
-  changePassword,
   getSettings,
   getUserOptions,
   listActivity,
@@ -14,7 +13,6 @@ export {
   markNotificationRead,
   saveAlerts,
   saveIntegrationConfig,
-  saveProfile,
   saveSource,
   saveUser,
   setSourceArchived,

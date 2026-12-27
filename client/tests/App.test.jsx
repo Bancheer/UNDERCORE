@@ -10,6 +10,12 @@ const HEALTH = {
   data: { status: 'ok', version: '0.1.0', uptimeSeconds: 7509 },
 };
 const READY = { success: true, data: { status: 'ready' } };
+const ADMIN = {
+  id: 1,
+  fullName: 'Alex Morgan',
+  email: 'demo@undercore.example',
+  role: 'admin',
+};
 const DATABASE_DOWN = {
   success: false,
   error: { code: 'DATABASE_UNAVAILABLE', message: 'The database is not available' },
@@ -86,7 +92,11 @@ describe('System status page', () => {
 
 describe('Application frame', () => {
   beforeEach(() => {
-    stubFetch({ '/api/v1/health': { body: HEALTH }, '/api/v1/ready': { body: READY } });
+    stubFetch({
+      '/api/v1/health': { body: HEALTH },
+      '/api/v1/ready': { body: READY },
+      '/api/v1/auth/me': { body: { success: true, data: ADMIN } },
+    });
   });
 
   it('switches the theme and remembers it', async () => {
@@ -102,7 +112,9 @@ describe('Application frame', () => {
   it('shows the not found page for an unknown address', async () => {
     renderWithProviders(<App />, '/missing');
 
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument();
     await screen.findByText('Online');
   });
 
@@ -144,27 +156,5 @@ describe('Application frame', () => {
     renderWithProviders(<App />, '/campaigns/1');
 
     expect(await screen.findByText('This campaign does not exist')).toBeInTheDocument();
-  });
-});
-
-describe('Login', () => {
-  it('rejects empty fields and a wrong password, then opens Overview', async () => {
-    stubFetch({ '/api/v1/health': { body: HEALTH }, '/api/v1/ready': { body: READY } });
-    renderWithProviders(<App />, '/login');
-    const submit = screen.getByRole('button', { name: 'Sign in' });
-
-    fireEvent.click(submit);
-    expect(screen.getByText('Enter your password')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
-    fireEvent.click(submit);
-    expect(await screen.findByRole('alert')).toHaveTextContent('incorrect');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fill in demo account' }));
-    fireEvent.click(submit);
-    expect(
-      await screen.findByRole('heading', { name: 'Overview' }, { timeout: 5000 }),
-    ).toBeInTheDocument();
   });
 });

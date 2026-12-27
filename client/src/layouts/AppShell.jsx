@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router';
-import { useRequest } from '../hooks/useRequest.js';
-import { getCurrentUser } from '../services/authService.js';
+import { useAuth } from '../hooks/useAuth.js';
 import styles from './AppShell.module.css';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
@@ -15,7 +14,7 @@ const DESKTOP_MIN_WIDTH = 1024;
  * icons. On a small screen it is hidden and slides over the page.
  */
 export function AppShell() {
-  const { data: user } = useRequest(getCurrentUser);
+  const { user } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === 'true',

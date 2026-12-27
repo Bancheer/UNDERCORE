@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 
+/** adminOnly hides the link. App.jsx closes the page, and the server closes the data. */
 export const NAVIGATION = [
   {
     title: 'Workspace',
@@ -39,14 +40,16 @@ export const NAVIGATION = [
         label: 'Traffic Sources',
         path: '/traffic-sources',
         icon: Share2,
+        adminOnly: true,
       },
       {
         number: '06',
         label: 'Integrations',
         path: '/integrations',
         icon: Plug,
+        adminOnly: true,
       },
-      { number: '07', label: 'Team', path: '/team', icon: Users },
+      { number: '07', label: 'Team', path: '/team', icon: Users, adminOnly: true },
       {
         number: '08',
         label: 'Notifications',
@@ -63,6 +66,7 @@ export const NAVIGATION = [
         label: 'Activity Logs',
         path: '/activity-logs',
         icon: Activity,
+        adminOnly: true,
       },
       {
         number: '10',

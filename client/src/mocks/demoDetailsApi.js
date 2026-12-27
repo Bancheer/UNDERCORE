@@ -109,7 +109,7 @@ export async function addNote(campaignId, body) {
   store.notes.push({
     id: getNextId(store.notes),
     campaignId,
-    authorId: store.users[0].id,
+    authorId: store.currentUserId,
     body: body.trim(),
     createdAt: new Date().toISOString(),
   });

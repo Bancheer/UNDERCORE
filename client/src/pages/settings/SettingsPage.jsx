@@ -9,17 +9,14 @@ import { Panel } from '../../components/Panel.jsx';
 import { PanelCell, PanelGrid } from '../../components/PanelGrid.jsx';
 import { Select } from '../../components/Select.jsx';
 import { SkeletonLoader } from '../../components/SkeletonLoader.jsx';
+import { useAuth } from '../../hooks/useAuth.js';
 import { useDataRefresh } from '../../hooks/useDataRefresh.js';
 import { useForm } from '../../hooks/useForm.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { useTheme } from '../../hooks/useTheme.js';
-import {
-  changePassword,
-  getSettings,
-  saveAlerts,
-  saveProfile,
-} from '../../services/adminService.js';
+import { getSettings, saveAlerts } from '../../services/adminService.js';
+import { changePassword, updateProfile } from '../../services/authService.js';
 import {
   DATE_PRESETS,
   readDefaultRange,
@@ -47,7 +44,7 @@ export function SettingsPage() {
       {settings && (
         <PanelGrid>
           <PanelCell span={6}>
-            <ProfilePanel profile={settings.profile} />
+            <ProfilePanel />
           </PanelCell>
           <PanelCell span={6}>
             <PasswordPanel />
@@ -80,17 +77,16 @@ function SettingsForm({ form, submitLabel, children }) {
   );
 }
 
-function ProfilePanel({ profile }) {
-  const { refresh } = useDataRefresh();
+function ProfilePanel() {
+  const { user, setUser } = useAuth();
   const notify = useNotify();
   const form = useForm({
-    initialValues: { fullName: profile.fullName },
+    initialValues: { fullName: user.fullName },
     validate: ({ fullName }) =>
       fullName.trim().length < 2 ? { fullName: 'Enter at least 2 characters' } : {},
     save: async (values) => {
-      await saveProfile(values);
+      setUser(await updateProfile(values));
       notify('Profile saved');
-      refresh();
     },
   });
 
@@ -103,7 +99,7 @@ function ProfilePanel({ profile }) {
           maxLength={80}
           {...form.bind('fullName')}
         />
-        <Input label="Email" value={profile.email} disabled readOnly />
+        <Input label="Email" value={user.email} disabled readOnly />
       </SettingsForm>
     </Panel>
   );
@@ -130,7 +126,7 @@ function PasswordPanel() {
     save: async (values) => {
       await changePassword(values);
       form.setValues(EMPTY_PASSWORDS);
-      notify('Password changed until the page is reloaded');
+      notify('Password changed. Other devices are signed out');
     },
   });
 
