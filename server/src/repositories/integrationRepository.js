@@ -47,6 +47,32 @@ export async function findIntegration(id, client = pool) {
   return rows[0];
 }
 
+export async function findIntegrationByProvider(provider) {
+  const { rows } = await pool.query(
+    `SELECT ${INTEGRATION_COLUMNS} FROM integrations i WHERE i.provider = $1`,
+    [provider],
+  );
+  return rows[0];
+}
+
+/** Turned on, and the last run of any kind started longer ago than the chosen interval. */
+export async function listDueIntegrations() {
+  const { rows } = await pool.query(
+    `SELECT i.id, i.provider FROM integrations i
+     WHERE i.is_enabled
+       AND NOT EXISTS (
+         SELECT FROM synchronization_logs l
+         WHERE l.integration_id = i.id
+           -- Half a minute less, because the job itself starts a bit later or earlier
+           AND l.started_at > now() - make_interval(mins => i.sync_interval_minutes)
+                              + interval '30 seconds'
+       )
+       AND i.sync_interval_minutes IS NOT NULL
+     ORDER BY i.id`,
+  );
+  return rows;
+}
+
 export async function lockIntegration(client, id) {
   const { rows } = await client.query(
     `SELECT ${INTEGRATION_COLUMNS} FROM integrations i WHERE i.id = $1 FOR UPDATE`,

@@ -57,6 +57,19 @@ export async function findLastSuccessDay(integrationId) {
   return rows[0].day;
 }
 
+/** How the scheduled run before this one ended, or undefined. */
+export async function findPreviousScheduledStatus(integrationId, runId) {
+  const { rows } = await pool.query(
+    `SELECT status FROM synchronization_logs
+     WHERE integration_id = $1 AND trigger_type = 'schedule' AND id < $2
+       AND status <> 'running'
+     ORDER BY id DESC
+     LIMIT 1`,
+    [integrationId, runId],
+  );
+  return rows[0]?.status;
+}
+
 /** When any provider was synchronized last. Shown to everyone in the top bar. */
 export async function findLastSuccess() {
   const { rows } = await pool.query(

@@ -303,16 +303,21 @@ function createNotifications(campaigns, statistics, today) {
 }
 
 function createSyncNotifications(syncLogs) {
-  return syncLogs.map((log) => {
+  // Only a change is news: the failure itself and the first success after it
+  const changes = syncLogs.filter(
+    (log, index) => index > 0 && log.status !== syncLogs[index - 1].status,
+  );
+
+  return changes.map((log) => {
     const isFailed = log.status === 'failed';
     return {
       user_id: ADMIN_ID,
       campaign_id: null,
       type: isFailed ? 'sync_failed' : 'sync_completed',
-      title: isFailed ? 'Synchronization failed' : 'Synchronization completed',
+      title: isFailed ? 'Synchronization failed' : 'Synchronization works again',
       message: isFailed
         ? `Mock statistics API: ${log.error_message}`
-        : `Mock statistics API: ${log.records_processed} records updated`,
+        : 'Mock statistics API',
       value: null,
       dedupe_key: `sync:mock:${log.started_at}`,
       read_at: null,

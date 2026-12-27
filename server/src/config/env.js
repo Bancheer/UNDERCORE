@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import cron from 'node-cron';
 import { z } from 'zod';
 
 const DEFAULT_APP_ORIGIN = 'http://localhost:5173';
@@ -16,6 +17,10 @@ const isSafeForKeys = (value) => {
   const { protocol, hostname } = new URL(value);
   return protocol === 'https:' || ['localhost', '127.0.0.1'].includes(hostname);
 };
+
+const cronExpression = z
+  .string()
+  .refine((value) => cron.validate(value), 'must be a cron expression');
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -41,6 +46,17 @@ const envSchema = z.object({
     z.url({ protocol: /^https?$/ }).refine(isSafeForKeys, 'must start with https://'),
   ),
   BINOM_API_KEY: optional(z.string()),
+  TELEGRAM_BOT_TOKEN: optional(
+    z.string().regex(/^\d+:[\w-]+$/, 'must look like 123456:ABC-DEF'),
+  ),
+  // Changes only for tests or for an own Bot API server
+  TELEGRAM_API_URL: z.url().refine(isSafeForKeys).default('https://api.telegram.org'),
+  TELEGRAM_COOLDOWN_MINUTES: z.coerce.number().int().min(0).max(10_080).default(360),
+
+  // Background jobs. All times are UTC.
+  JOBS_ENABLED: z.enum(['true', 'false']).default('true'),
+  ALERTS_CRON: cronExpression.default('*/5 * * * *'),
+  CLEANUP_CRON: cronExpression.default('30 3 * * *'),
 });
 
 /**
@@ -83,6 +99,16 @@ export function parseEnv(rawEnv) {
     binom: {
       reportUrl: result.data.BINOM_REPORT_URL,
       apiKey: result.data.BINOM_API_KEY,
+    },
+    telegram: {
+      token: result.data.TELEGRAM_BOT_TOKEN,
+      apiUrl: result.data.TELEGRAM_API_URL,
+      cooldownMinutes: result.data.TELEGRAM_COOLDOWN_MINUTES,
+    },
+    jobs: {
+      isEnabled: result.data.JOBS_ENABLED === 'true',
+      alertsCron: result.data.ALERTS_CRON,
+      cleanupCron: result.data.CLEANUP_CRON,
     },
   });
 }

@@ -11,6 +11,7 @@ export const notificationListQuery = z.strictObject({
       'low_roi',
       'sync_failed',
       'sync_completed',
+      'campaign_assigned',
     ])
     .optional(),
 });

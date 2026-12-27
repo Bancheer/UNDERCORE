@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { withTransaction } from '../config/database.js';
 import { insertCampaignActivity } from '../repositories/activityLogRepository.js';
+import { insertNotifications } from '../repositories/alertRepository.js';
 import * as campaignRepository from '../repositories/campaignRepository.js';
 import * as noteRepository from '../repositories/noteRepository.js';
 import {
@@ -160,6 +162,25 @@ function getAssignee(user, assignedUserId) {
   return assignedUserId ?? user.id;
 }
 
+/** Tells a media buyer about campaigns that somebody else gave to them. */
+async function notifyAssignee(client, user, assigneeId, campaigns) {
+  if (assigneeId === user.id || campaigns.length === 0) {
+    return;
+  }
+  const isSingle = campaigns.length === 1;
+  await insertNotifications(client, [
+    {
+      userId: assigneeId,
+      campaignId: isSingle ? campaigns[0].id : null,
+      type: 'campaign_assigned',
+      title: isSingle ? 'New campaign for you' : `${campaigns.length} campaigns for you`,
+      message: isSingle ? campaigns[0].name : `Assigned by ${user.fullName}`,
+      // Every assignment is a new event, even if the campaign has been here before
+      dedupeKey: `campaign_assigned:${randomUUID()}`,
+    },
+  ]);
+}
+
 async function insertAndLog(client, user, fields, details) {
   await assertReferences(client, fields);
   const campaign = await campaignRepository.insertCampaign(client, fields);
@@ -169,6 +190,7 @@ async function insertAndLog(client, user, fields, details) {
     items: [campaign],
     details,
   });
+  await notifyAssignee(client, user, campaign.assignedUserId, [campaign]);
   return campaign.id;
 }
 
@@ -222,6 +244,9 @@ export async function updateCampaign(user, id, input) {
       return;
     }
 
+    if (fields.includes('assignedUserId')) {
+      await notifyAssignee(client, user, after.assignedUserId, [after]);
+    }
     const isOnlyStatus = fields.length === 1 && fields[0] === 'status';
     await insertCampaignActivity(client, {
       userId: user.id,
@@ -285,6 +310,7 @@ export async function assignCampaigns(admin, userId, ids) {
       items,
       details: { assignedTo: buyer.fullName },
     });
+    await notifyAssignee(client, admin, userId, items);
     return items.length;
   });
 }

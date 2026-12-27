@@ -2,12 +2,17 @@ import { pool, withTransaction } from '../config/database.js';
 import { ProviderError } from '../integrations/ProviderError.js';
 import { getProvider, getVariables, hasStatistics } from '../integrations/providers.js';
 import { insertActivity } from '../repositories/activityLogRepository.js';
-import { findIntegration } from '../repositories/integrationRepository.js';
+import {
+  findIntegration,
+  listDueIntegrations,
+} from '../repositories/integrationRepository.js';
 import * as syncRepository from '../repositories/syncRepository.js';
 import { AppError, conflictError, notFoundError } from '../utils/AppError.js';
 import { addDays, getToday } from '../utils/dates.js';
 import { logger } from '../utils/logger.js';
+import { reportScheduledRun } from './alertService.js';
 import { PROVIDER_NAMES } from './integrationService.js';
+import { sendTestMessage } from './telegramService.js';
 
 /** Conversions arrive late, so the last days are always read again. */
 const REPEATED_DAYS = 3;
@@ -63,6 +68,12 @@ function toRunError(error) {
 }
 
 export async function testConnection(id) {
+  const integration = await findIntegration(id);
+  if (integration?.provider === 'telegram') {
+    await sendTestMessage(integration);
+    return findIntegration(id);
+  }
+
   const { provider } = await openProvider(id);
   try {
     await provider.testConnection();
@@ -74,6 +85,28 @@ export async function testConnection(id) {
   }
   await syncRepository.setConnectionStatus(pool, id, 'connected');
   return findIntegration(id);
+}
+
+/** Reads and saves. Returns the number of saved rows and the period. */
+async function runSynchronization({ integration, provider, runId }) {
+  const { id } = integration;
+  const range = getSyncRange(await syncRepository.findLastSuccessDay(id));
+  // No transaction is open here: a slow provider must not hold a database connection
+  const rows = await provider.getStatistics({
+    ...range,
+    signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
+  });
+
+  return withTransaction(async (client) => {
+    const recordsProcessed = await syncRepository.saveProviderStatistics(client, {
+      integrationId: id,
+      provider: integration.provider,
+      rows,
+    });
+    await syncRepository.finishRun(client, runId, { recordsProcessed });
+    await syncRepository.setConnectionStatus(client, id, 'connected');
+    return { ...range, recordsProcessed };
+  });
 }
 
 /**
@@ -92,42 +125,55 @@ export async function synchronize(id, { trigger, user }) {
   if (!runId) {
     throw conflictError('A synchronization is already running');
   }
-  const startedAt = performance.now();
+  // A person who pressed the button sees the result on the screen
+  const report = (error) =>
+    trigger === 'schedule' &&
+    reportScheduledRun({
+      integrationId: id,
+      runId,
+      name: PROVIDER_NAMES[integration.provider],
+      error,
+    });
 
+  let result;
   try {
-    const range = getSyncRange(await syncRepository.findLastSuccessDay(id));
-    // No transaction is open here: a slow provider must not hold a database connection
-    const rows = await provider.getStatistics({
-      ...range,
-      signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
-    });
-
-    const recordsProcessed = await withTransaction(async (client) => {
-      const saved = await syncRepository.saveProviderStatistics(client, {
-        integrationId: id,
-        provider: integration.provider,
-        rows,
-      });
-      await syncRepository.finishRun(client, runId, { recordsProcessed: saved });
-      await syncRepository.setConnectionStatus(client, id, 'connected');
-      return saved;
-    });
-
-    const durationMs = Math.round(performance.now() - startedAt);
-    logger.info('Synchronization completed', {
-      provider: integration.provider,
-      trigger,
-      recordsProcessed,
-      durationMs,
-    });
-    return { id: runId, ...range, recordsProcessed, durationMs };
+    result = await runSynchronization({ integration, provider, runId });
   } catch (error) {
-    await syncRepository.finishRun(pool, runId, { error: toRunError(error) });
+    const runError = toRunError(error);
+    await syncRepository.finishRun(pool, runId, { error: runError });
     if (error instanceof ProviderError) {
       await syncRepository.setConnectionStatus(pool, id, 'unavailable');
     }
+    await report(runError);
     throw error;
   }
+  await report();
+  logger.info('Synchronization completed', {
+    provider: integration.provider,
+    trigger,
+    ...result,
+  });
+  return { id: runId, ...result };
+}
+
+/**
+ * Runs every integration whose time has come, one after another. A failure of one does not
+ * stop the others. Returns how many were started.
+ */
+export async function synchronizeDue() {
+  await syncRepository.closeInterruptedRuns();
+  const due = await listDueIntegrations();
+  // Without a key every run would fail in the same way, so it does not even start
+  const ready = due.filter(({ provider }) => getProvider(provider));
+
+  for (const { id, provider } of ready) {
+    try {
+      await synchronize(id, { trigger: 'schedule' });
+    } catch (error) {
+      logger.error('Scheduled synchronization failed', { provider, error });
+    }
+  }
+  return ready.length;
 }
 
 /** Campaigns of the provider, each with our campaign that is linked to it, or null. */

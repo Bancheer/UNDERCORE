@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { closeDatabase } from './config/database.js';
 import { env } from './config/env.js';
+import { startJobs, stopJobs } from './jobs/scheduler.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -12,11 +13,14 @@ const server = createApp().listen(env.port, (error) => {
     process.exit(1);
   }
   logger.info('Server started', { port: env.port, nodeEnv: env.nodeEnv });
+  if (env.jobs.isEnabled) {
+    startJobs();
+  }
 });
 
 let isShuttingDown = false;
 
-/** Finishes current requests, closes database connections, then exits. */
+/** Finishes current requests and jobs, closes database connections, then exits. */
 function shutDown(signal) {
   if (isShuttingDown) {
     return;
@@ -33,6 +37,7 @@ function shutDown(signal) {
 
   server.close(async () => {
     try {
+      await stopJobs();
       await closeDatabase();
       logger.info('Shutdown completed');
       process.exit(0);
