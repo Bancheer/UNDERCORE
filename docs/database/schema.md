@@ -18,6 +18,17 @@ erDiagram
   users |o--o{ synchronization_logs : "starts"
   users ||--o{ notifications : "receives"
   campaigns |o--o{ notifications : "about"
+  telegram_messages {
+    bigint id PK
+    text dedupe_key UK
+    text topic
+    text body
+    text status
+    integer attempts
+    timestamptz next_attempt_at
+    timestamptz created_at
+    timestamptz sent_at
+  }
   users ||--|| notification_settings : "configures"
   users ||--|| user_preferences : "prefers"
   users |o--o{ activity_logs : "performs"
@@ -193,9 +204,11 @@ ON synchronization_logs (integration_id)
 WHERE status = 'running';
 ```
 
-Если сервер упадёт посреди синхронизации, строка останется в статусе `running`. Поэтому перед запуском слишком старые записи `running` будут помечаться как `failed`.
+Если сервер упадёт посреди синхронизации, строка останется в статусе `running`. Поэтому перед запуском слишком старые записи `running` помечаются как `failed`.
 
 **Число события хранится отдельно от текста.** Поле `value` в `notifications` содержит убыток или превышение бюджета в долларах, а для `low_roi` проценты. У событий без числа там `NULL`.
+
+**Сообщение Telegram не теряется и не дублируется.** Таблица `telegram_messages` это очередь. Сообщение попадает в неё в одной транзакции с уведомлением. `dedupe_key` уникален, а `topic` (тип и кампания без даты) нужен для паузы между похожими сообщениями.
 
 **Уведомления не повторяются.** `UNIQUE (user_id, dedupe_key)`. Ключ строится из типа, кампании и дня, например `negative_profit:42:2026-01-15`.
 
@@ -213,7 +226,19 @@ WHERE status = 'running';
 
 Кампании и источники не удаляются, а помечаются архивными. Это называется мягким удалением: история сохраняется, старые отчёты не меняются. Пользователей можно только деактивировать. Внешние ключи используют `ON DELETE RESTRICT`, поэтому база не даст удалить пользователя с кампаниями.
 
-`notifications`, `synchronization_logs` и `activity_logs` растут постоянно. Срок их хранения будет определён в Phase 7.
+### Срок хранения истории
+
+Эти таблицы растут постоянно, поэтому задача `cleanup` каждую ночь в 03:30 UTC удаляет старые строки. Числа находятся в [cleanupRepository.js](../../server/src/repositories/cleanupRepository.js).
+
+| Что                           | Срок     | Почему                                                            |
+| ----------------------------- | -------- | ----------------------------------------------------------------- |
+| `synchronization_logs`        | 30 дней  | Нужны для поиска сбоев. Последний успешный запуск остаётся всегда |
+| `telegram_messages`           | 30 дней  | Повтор события старше суток невозможен, а пауза не длиннее недели |
+| `notifications`, прочитано    | 90 дней  | Событие уже увидели                                               |
+| `notifications`, не прочитано | 180 дней | Запас на долгий отпуск                                            |
+| `activity_logs`               | 365 дней | Ответ на вопрос «кто это изменил» бывает нужен через месяцы       |
+
+Статистика, кампании, заметки и пользователи не удаляются никогда.
 
 ## Индексы
 
