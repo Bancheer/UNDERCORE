@@ -31,6 +31,10 @@ export function listUsers(range) {
   return apiGet('/users', { query: range });
 }
 
+export function getUser({ id }) {
+  return apiGet(`/users/${id}`);
+}
+
 /** Without an id creates an account. An empty password of an existing one is not changed. */
 export function saveUser(id, { fullName, email, role, password }) {
   const fields = { fullName, email, role, ...(password && { password }) };

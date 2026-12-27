@@ -20,3 +20,8 @@ export function updateProfile({ fullName }) {
 export function changePassword({ currentPassword, newPassword }) {
   return apiPatch('/auth/password', { currentPassword, newPassword });
 }
+
+/** changes: { theme, timezone, defaultDateRange }, any of them. */
+export function updatePreferences(changes) {
+  return apiPatch('/settings/preferences', changes);
+}

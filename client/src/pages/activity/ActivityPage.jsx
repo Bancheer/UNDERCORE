@@ -3,6 +3,7 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { DebouncedSearch } from '../../components/DebouncedSearch.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { FilterBar } from '../../components/FilterBar.jsx';
+import { Input } from '../../components/Input.jsx';
 import { LoadError } from '../../components/LoadError.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { Pagination } from '../../components/Pagination.jsx';
@@ -12,11 +13,13 @@ import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
 import { getUserOptions, listActivity } from '../../services/adminService.js';
 import { formatActivityDetails } from '../../utils/activity.js';
+import { FIRST_DAY } from '../../utils/dateRange.js';
+import { getToday } from '../../utils/dates.js';
 import { formatDateTime } from '../../utils/format.js';
 import { parsePage } from '../../utils/parsePage.js';
 
 const PAGE_SIZE = 20;
-const EMPTY_FILTERS = { search: '', userId: '', entityType: '' };
+const EMPTY_FILTERS = { search: '', userId: '', entityType: '', from: '', to: '' };
 const ENTITY_TYPES = [
   { value: 'campaign', label: 'Campaign' },
   { value: 'source', label: 'Source' },
@@ -51,6 +54,11 @@ const COLUMNS = [
   },
 ];
 
+/** While a year is being typed, the field holds a day such as 0202-01-01. Wait for the rest. */
+function getFinishedDay(day) {
+  return day >= FIRST_DAY ? day : '';
+}
+
 export function ActivityPage() {
   const [filters, setFilters] = useQueryFilters({ ...EMPTY_FILTERS, page: '1' });
   const {
@@ -59,6 +67,8 @@ export function ActivityPage() {
     isLoading,
   } = useRequest(listActivity, {
     ...filters,
+    from: getFinishedDay(filters.from),
+    to: getFinishedDay(filters.to),
     page: parsePage(filters.page),
     limit: PAGE_SIZE,
   });
@@ -98,6 +108,20 @@ export function ActivityPage() {
               options={ENTITY_TYPES}
               value={filters.entityType}
               onChange={(event) => changeFilters({ entityType: event.target.value })}
+            />
+            <Input
+              label="From / UTC"
+              type="date"
+              max={getToday()}
+              value={filters.from}
+              onChange={(event) => changeFilters({ from: event.target.value })}
+            />
+            <Input
+              label="To / UTC"
+              type="date"
+              max={getToday()}
+              value={filters.to}
+              onChange={(event) => changeFilters({ to: event.target.value })}
             />
           </FilterBar>
           {error ? (

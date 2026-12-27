@@ -1,16 +1,20 @@
 import { vi } from 'vitest';
 
+const PREFERENCES = { theme: 'dark', timezone: 'UTC', defaultDateRange: 'last30' };
+
 export const ADMIN = {
   id: 1,
   fullName: 'Alex Morgan',
   email: 'demo@undercore.example',
   role: 'admin',
+  preferences: PREFERENCES,
 };
 export const BUYER = {
   id: 2,
   fullName: 'Nina Kovac',
   email: 'nina@undercore.example',
   role: 'media_buyer',
+  preferences: PREFERENCES,
 };
 
 export const ok = (data, meta) => ({ status: 200, body: { success: true, data, meta } });
@@ -99,10 +103,12 @@ const DEFAULT_ANSWERS = {
     { id: 3, name: 'Google Ads', status: 'active', campaigns: 1, ...METRICS },
   ]),
   'GET /users': ok([{ ...BUYER, isActive: true, lastLoginAt: null, ...METRICS }]),
+  'GET /users/2': ok({ ...BUYER, isActive: true, lastLoginAt: null }),
   'GET /integrations': ok([]),
   'GET /sync-status': ok({ lastSuccessAt: '2026-01-15T10:00:00.000Z' }),
   'GET /notifications': page([], { unread: 0 }),
   'GET /activity-logs': page([]),
+  'PATCH /settings/preferences': ({ body }) => ok({ ...PREFERENCES, ...body }),
   'GET /settings': ok({
     alerts: {
       negativeProfit: true,

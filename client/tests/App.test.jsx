@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SystemStatusPage } from '../src/pages/SystemStatusPage.jsx';
 import {
@@ -6,9 +6,10 @@ import {
   findHeading,
   openApp,
   renderWithProviders,
+  type,
   WAIT,
 } from './helpers/render.jsx';
-import { CAMPAIGN, fail, stubApi } from './helpers/stubApi.js';
+import { ADMIN, CAMPAIGN, fail, ok, stubApi } from './helpers/stubApi.js';
 
 const DATABASE_DOWN = fail(503, 'DATABASE_UNAVAILABLE', 'The database is not available');
 const OFFLINE = new TypeError('Failed to fetch');
@@ -59,14 +60,48 @@ describe('System status page', () => {
 });
 
 describe('Application frame', () => {
-  it('switches the theme and remembers it', async () => {
-    stubApi();
+  const getTheme = () => document.documentElement.dataset.theme;
+
+  it('switches the theme at once and saves it on the server', async () => {
+    const { requests } = stubApi();
     openApp('/system');
     await screen.findAllByText('Online');
     click('Light theme');
 
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(getTheme()).toBe('light');
+    expect(requests.at(-1)).toMatchObject({
+      name: 'PATCH /settings/preferences',
+      body: { theme: 'light' },
+    });
+    // For the login page next time, before the server says who is there
     expect(localStorage.getItem('undercore.theme')).toBe('light');
+  });
+
+  it('returns the old theme when the server did not save it', async () => {
+    stubApi({ 'PATCH /settings/preferences': DATABASE_DOWN });
+    openApp('/system');
+    await screen.findAllByText('Online');
+    click('Light theme');
+
+    expect(await screen.findByText(/database is not available/)).toBeInTheDocument();
+    expect(getTheme()).toBe('dark');
+  });
+
+  it('applies the preferences of the account', async () => {
+    const preferences = {
+      theme: 'light',
+      timezone: 'America/New_York',
+      defaultDateRange: 'last7',
+    };
+    const { requests } = stubApi({ 'GET /auth/me': ok({ ...ADMIN, preferences }) });
+    openApp('/');
+    await findHeading('Overview');
+
+    expect(getTheme()).toBe('light');
+    // 10:00 UTC in winter
+    expect(await screen.findByText('Jan 15, 05:00 EST')).toBeInTheDocument();
+    expect(screen.getByText('Last 7 days')).toBeInTheDocument();
+    expect(requests.some(({ name }) => name === 'GET /activity-logs')).toBe(true);
   });
 
   it('shows the not found page for an unknown address', async () => {
@@ -83,6 +118,7 @@ describe('Application frame', () => {
     ['/traffic-sources', 'Traffic Sources'],
     ['/integrations', 'Integrations'],
     ['/team', 'Team'],
+    ['/team/2', 'Nina Kovac'],
     ['/notifications', 'Notifications'],
     ['/activity-logs', 'Activity Logs'],
     ['/settings', 'Settings'],
@@ -159,5 +195,40 @@ describe('Reports', () => {
     expect(screen.getByRole('rowheader', { name: 'Total' })).toBeInTheDocument();
     // Periods are sorted by their date and start from the newest
     expect(requests.at(-1).query).toMatchObject({ sort: 'id', order: 'desc' });
+  });
+});
+
+describe('Team member', () => {
+  it('asks the dashboard only for campaigns of this person', async () => {
+    const { requests } = stubApi();
+    openApp('/team/2');
+    await findHeading('Nina Kovac');
+    await screen.findByText(CAMPAIGN.name);
+
+    const names = ['GET /dashboard/summary', 'GET /campaigns', 'GET /activity-logs'];
+    for (const name of names) {
+      expect(requests.find((item) => item.name === name).query.userId).toBe('2');
+    }
+  });
+
+  it('explains that a user does not exist', async () => {
+    stubApi({ 'GET /users/9': fail(404, 'NOT_FOUND', 'User was not found') });
+    openApp('/team/9');
+    expect(await screen.findByText('This user does not exist')).toBeInTheDocument();
+  });
+});
+
+describe('Activity Logs', () => {
+  it('does not send a year that is still being typed', async () => {
+    const { requests } = stubApi();
+    openApp('/activity-logs');
+    await findHeading('Activity Logs');
+    const readLastDay = () =>
+      requests.findLast(({ name }) => name === 'GET /activity-logs').query.from;
+
+    type('From / UTC', '0202-01-05');
+    expect(readLastDay()).toBeFalsy();
+    type('From / UTC', '2026-01-05');
+    await waitFor(() => expect(readLastDay()).toBe('2026-01-05'));
   });
 });

@@ -5,7 +5,7 @@ import { IconButton } from '../components/IconButton.jsx';
 import { SearchInput } from '../components/SearchInput.jsx';
 import { NAVIGATION } from '../constants/navigation.js';
 import { useDataRefresh } from '../hooks/useDataRefresh.js';
-import { useTheme } from '../hooks/useTheme.js';
+import { usePreferences } from '../hooks/usePreferences.js';
 import { useRequest } from '../hooks/useRequest.js';
 import { getSyncStatus } from '../services/adminService.js';
 import { formatDateTime } from '../utils/format.js';
@@ -23,11 +23,15 @@ function getBreadcrumbs(pathname) {
   if (pathname.startsWith('/campaigns/')) {
     return ['Campaigns', 'Details'];
   }
+  if (pathname.startsWith('/team/')) {
+    return ['Team', 'Performance'];
+  }
   return pathname === '/system' ? ['System', 'Status'] : ['Workspace', 'Not found'];
 }
 
 export function Topbar({ user, onToggleNavigation }) {
-  const { theme, toggleTheme } = useTheme();
+  const { preferences, savePreferences } = usePreferences();
+  const isDark = preferences.theme === 'dark';
   const { refresh } = useDataRefresh();
   const { data: sync } = useRequest(getSyncStatus);
   const { pathname } = useLocation();
@@ -58,9 +62,9 @@ export function Topbar({ user, onToggleNavigation }) {
         <IconButton icon={RefreshCw} label="Refresh data" onClick={refresh} />
         <NotificationsMenu icon={Bell} />
         <IconButton
-          icon={theme === 'dark' ? Sun : Moon}
-          label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-          onClick={toggleTheme}
+          icon={isDark ? Sun : Moon}
+          label={isDark ? 'Light theme' : 'Dark theme'}
+          onClick={() => savePreferences({ theme: isDark ? 'light' : 'dark' })}
         />
         <div className={styles.user}>
           <UserMenu user={user} isCompact />

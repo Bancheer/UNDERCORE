@@ -1,6 +1,6 @@
 import { Ellipsis, List, Pencil, Plus, Target, UserCheck, UserX } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '../../components/Button.jsx';
 import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -32,7 +32,9 @@ import { AssignModal } from './AssignModal.jsx';
 import { UserFormModal } from './UserFormModal.jsx';
 
 const COLUMNS = [
-  textColumn('fullName', 'User'),
+  textColumn('fullName', 'User', (row) => (
+    <Link to={`/team/${row.id}`}>{row.fullName}</Link>
+  )),
   {
     ...textColumn('isActive', 'Status'),
     render: (row) => <StatusIndicator state={row.isActive ? 'active' : 'inactive'} />,

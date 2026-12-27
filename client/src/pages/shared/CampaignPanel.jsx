@@ -21,7 +21,7 @@ const PERFORMANCE_FILTERS = [
 ];
 
 /** The best and the worst campaigns of the period. query: period and page filters. */
-export function CampaignPanel({ query }) {
+export function CampaignPanel({ label, query }) {
   const [view, setView] = useState({
     performance: '',
     search: '',
@@ -47,7 +47,7 @@ export function CampaignPanel({ query }) {
 
   return (
     <Panel
-      label="04"
+      label={label}
       title="Campaign performance"
       actions={<Link to="/campaigns">All campaigns</Link>}
     >

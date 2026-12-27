@@ -14,7 +14,7 @@ import { Panel } from '../../components/Panel.jsx';
 import { PanelCell, PanelGrid } from '../../components/PanelGrid.jsx';
 import { ProfitBars } from '../../components/ProfitBars.jsx';
 import { Select } from '../../components/Select.jsx';
-import { COUNTRIES, VERTICALS } from '../../constants/campaigns.js';
+import { CAMPAIGN_STATUSES, COUNTRIES, VERTICALS } from '../../constants/campaigns.js';
 import { useNotify } from '../../hooks/useNotify.js';
 import { useQueryFilters } from '../../hooks/useQueryFilters.js';
 import { useRequest } from '../../hooks/useRequest.js';
@@ -54,7 +54,13 @@ const METRICS = [
   METRIC_COLUMNS.cpc,
 ];
 const INITIALLY_HIDDEN = ['impressions', 'ctr', 'spendChange', 'revenueChange'];
-const EMPTY_FILTERS = { sourceId: '', country: '', vertical: '', userId: '' };
+const EMPTY_FILTERS = {
+  sourceId: '',
+  country: '',
+  vertical: '',
+  userId: '',
+  status: '',
+};
 const DEFAULT_FILTERS = {
   ...EMPTY_FILTERS,
   ...DEFAULT_RANGE_FILTERS,
@@ -76,10 +82,10 @@ export function ReportsPage() {
     key: filters.sort || (group.isTime ? 'name' : 'profit'),
     order: filters.order || 'desc',
   };
-  const { sourceId, country, vertical, userId } = filters;
+  const { sourceId, country, vertical, userId, status } = filters;
   const query = {
     ...range,
-    ...{ sourceId, country, vertical, userId },
+    ...{ sourceId, country, vertical, userId, status },
     groupBy: group.value,
     // The number of a period sorts better than its name
     sort: group.isTime && sort.key === 'name' ? 'id' : sort.key,
@@ -174,6 +180,12 @@ export function ReportsPage() {
               placeholder="All buyers"
               options={options?.buyers ?? []}
               {...bindFilter('userId')}
+            />
+            <Select
+              label="Status"
+              placeholder="All statuses"
+              options={CAMPAIGN_STATUSES}
+              {...bindFilter('status')}
             />
           </FilterBar>
         </PanelCell>
