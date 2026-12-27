@@ -35,13 +35,13 @@ SQL похож на заказ в ресторане. Вы говорите, **�
 
 ## 3. Пример из проекта
 
-Страница Overview показывает сумму расходов. В браузерных демо-данных её считает цикл в `metrics.js`. В SQL хватает одной строки: `SELECT SUM(spend) FROM campaign_statistics`. Базе не нужно отправлять 3000 строк на сервер, она пришлёт одно число.
+Страница Overview показывает сумму расходов. Можно было бы прислать в браузер все дневные записи и сложить их циклом. В SQL хватает одной строки: `SELECT SUM(spend) FROM campaign_statistics`. Базе не нужно отправлять 3000 строк на сервер, она пришлёт одно число.
 
 ## 4. Файлы
 
 - [server/database/queries/](../../server/database/queries)
 - [docs/database/queries.md](../database/queries.md)
-- [client/src/mocks/metrics.js](../../client/src/mocks/metrics.js) для сравнения
+- [server/src/repositories/metricsSql.js](../../server/src/repositories/metricsSql.js): все формулы в одном месте
 
 ## 5. Построчный разбор
 

@@ -4,10 +4,10 @@
 
 Все адреса, кроме `/health`, `/ready`, `/auth/login` и `/auth/logout`, требуют входа. Сессия хранится в cookie `undercore_session`, браузер и Postman прикладывают её сами.
 
-| Роль          | Что видит                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `admin`       | Все кампании и пользователей                                                                                        |
-| `media_buyer` | Только назначенные кампании, их статистику и заметки. Dashboard и источники считаются по ним. `/users` отвечает 403 |
+| Роль          | Что видит                                                                                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | Все кампании и пользователей                                                                                                                                                        |
+| `media_buyer` | Только назначенные кампании, их статистику, заметки и записи журнала. Dashboard, отчёты и источники считаются по ним. `/users`, `/integrations` и изменение источников отвечают 403 |
 
 Чужая кампания отвечает 404, как несуществующая. Медиабайер может назначать кампании только себе, иначе 403.
 
@@ -34,36 +34,55 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 ## Адреса
 
-| Метод и адрес                    | Что делает                                                | Успех |
-| -------------------------------- | --------------------------------------------------------- | ----- |
-| `GET /health`, `GET /ready`      | Состояние сервера и базы                                  | 200   |
-| `POST /auth/login`               | Вход                                                      | 200   |
-| `POST /auth/logout`              | Выход в этом браузере, повтор безопасен                   | 204   |
-| `GET /auth/me`                   | Кто вошёл                                                 | 200   |
-| `PATCH /auth/me`                 | Меняет своё имя                                           | 200   |
-| `PATCH /auth/password`           | Меняет свой пароль, завершает остальные сессии            | 204   |
-| `GET /users`, `GET /users/:id`   | Пользователи, только для администратора                   | 200   |
-| `POST /users`                    | Создаёт пользователя, только для администратора           | 201   |
-| `PATCH /users/:id`               | Меняет данные, роль, пароль или `isActive`, только он же  | 200   |
-| `GET /campaigns`                 | Список кампаний с показателями                            | 200   |
-| `GET /campaigns/:id`             | Одна кампания                                             | 200   |
-| `POST /campaigns`                | Создаёт кампанию                                          | 201   |
-| `PATCH /campaigns/:id`           | Меняет переданные поля                                    | 200   |
-| `DELETE /campaigns/:id`          | Отправляет в архив, повтор безопасен                      | 204   |
-| `POST /campaigns/:id/restore`    | Возвращает из архива со статусом `paused`                 | 200   |
-| `POST /campaigns/:id/duplicate`  | Создаёт копию: черновик без статистики                    | 201   |
-| `POST /campaigns/bulk-archive`   | Архивирует до 100 кампаний, все или ни одной              | 200   |
-| `GET /campaigns/:id/notes`       | Заметки, новые сверху                                     | 200   |
-| `POST /campaigns/:id/notes`      | Добавляет заметку                                         | 201   |
-| `GET /campaigns/:id/statistics`  | Дни одной кампании, новые сверху                          | 200   |
-| `POST /campaigns/:id/statistics` | Вносит день вручную, заменяет импортированные данные      | 201   |
-| `GET /statistics`                | Дневные записи всех кампаний, по страницам                | 200   |
-| `PATCH /statistics/:id`          | Меняет запись, внесённую вручную                          | 200   |
-| `GET /dashboard/summary`         | Итоги периода и сравнение с предыдущим                    | 200   |
-| `GET /dashboard/chart`           | Итоги по дням                                             | 200   |
-| `GET /dashboard/sources`         | Доли источников трафика                                   | 200   |
-| `GET /dashboard/top-campaigns`   | Лучшие (`order=desc`) или худшие (`order=asc`) по прибыли | 200   |
-| `GET /traffic-sources`           | Все источники с показателями                              | 200   |
+| Метод и адрес                       | Что делает                                                  | Успех |
+| ----------------------------------- | ----------------------------------------------------------- | ----- |
+| `GET /health`, `GET /ready`         | Состояние сервера и базы                                    | 200   |
+| `POST /auth/login`                  | Вход                                                        | 200   |
+| `POST /auth/logout`                 | Выход в этом браузере, повтор безопасен                     | 204   |
+| `GET /auth/me`                      | Кто вошёл                                                   | 200   |
+| `PATCH /auth/me`                    | Меняет своё имя                                             | 200   |
+| `PATCH /auth/password`              | Меняет свой пароль, завершает остальные сессии              | 204   |
+| `GET /users`, `GET /users/:id`      | Пользователи, только для администратора                     | 200   |
+| `POST /users`                       | Создаёт пользователя, только для администратора             | 201   |
+| `PATCH /users/:id`                  | Меняет данные, роль, пароль или `isActive`, только он же    | 200   |
+| `POST /users/:id/campaigns`         | Передаёт до 100 кампаний этому медиабайеру, только он же    | 200   |
+| `GET /campaigns`                    | Список кампаний с показателями                              | 200   |
+| `GET /campaigns/:id`                | Одна кампания                                               | 200   |
+| `GET /campaigns/export`             | Все подходящие кампании файлом CSV                          | 200   |
+| `GET /campaigns/options`            | Источники и медиабайеры для фильтров и форм                 | 200   |
+| `POST /campaigns`                   | Создаёт кампанию                                            | 201   |
+| `PATCH /campaigns/:id`              | Меняет переданные поля                                      | 200   |
+| `DELETE /campaigns/:id`             | Отправляет в архив, повтор безопасен                        | 204   |
+| `POST /campaigns/:id/restore`       | Возвращает из архива со статусом `paused`                   | 200   |
+| `POST /campaigns/:id/duplicate`     | Создаёт копию: черновик без статистики                      | 201   |
+| `POST /campaigns/bulk-archive`      | Архивирует до 100 кампаний, все или ни одной                | 200   |
+| `GET /campaigns/:id/notes`          | Заметки, новые сверху                                       | 200   |
+| `POST /campaigns/:id/notes`         | Добавляет заметку                                           | 201   |
+| `GET /campaigns/:id/statistics`     | Дни одной кампании, новые сверху                            | 200   |
+| `POST /campaigns/:id/statistics`    | Вносит день вручную, заменяет импортированные данные        | 201   |
+| `GET /statistics`                   | Дневные записи всех кампаний, по страницам                  | 200   |
+| `PATCH /statistics/:id`             | Меняет запись, внесённую вручную                            | 200   |
+| `GET /dashboard/summary`            | Итоги периода и сравнение с предыдущим                      | 200   |
+| `GET /dashboard/chart`              | Итоги по дням                                               | 200   |
+| `GET /dashboard/trend`              | Каждый день рядом с тем же днём прошлого периода            | 200   |
+| `GET /dashboard/sources`            | Доли источников трафика                                     | 200   |
+| `GET /dashboard/top-campaigns`      | Лучшие (`order=desc`) или худшие (`order=asc`) по прибыли   | 200   |
+| `GET /traffic-sources`              | Все источники с показателями                                | 200   |
+| `POST /traffic-sources`             | Создаёт источник, только для администратора                 | 201   |
+| `PATCH /traffic-sources/:id`        | Меняет название, только он же                               | 200   |
+| `DELETE /traffic-sources/:id`       | Отправляет в архив, только он же                            | 204   |
+| `POST /traffic-sources/:id/restore` | Возвращает из архива, только он же                          | 200   |
+| `GET /reports`                      | Отчёт с группировкой и строкой Total                        | 200   |
+| `GET /reports/export`               | Тот же отчёт файлом CSV                                     | 200   |
+| `GET /activity-logs`                | Журнал действий, новые записи сверху                        | 200   |
+| `GET /notifications`                | Свои уведомления и число непрочитанных                      | 200   |
+| `PATCH /notifications/:id/read`     | Отмечает одно прочитанным                                   | 204   |
+| `PATCH /notifications/read-all`     | Отмечает все прочитанными                                   | 200   |
+| `GET /settings`                     | Свои настройки                                              | 200   |
+| `PATCH /settings/alerts`            | Меняет свои правила уведомлений                             | 200   |
+| `GET /integrations`                 | Интеграции и их последний запуск, только для администратора | 200   |
+| `PATCH /integrations/:id`           | Меняет открытые настройки, только он же                     | 200   |
+| `GET /integrations/:id/logs`        | История синхронизаций, только он же                         | 200   |
 
 ## Период и фильтры
 
@@ -71,7 +90,7 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 
 | Параметр                                               | Где работает                                         |
 | ------------------------------------------------------ | ---------------------------------------------------- |
-| `sourceId`, `userId`, `country`, `vertical`            | `/campaigns` и `/dashboard/*`                        |
+| `sourceId`, `userId`, `country`, `vertical`            | `/campaigns`, `/dashboard/*`, `/reports`             |
 | `campaignId`                                           | `/statistics`, `/dashboard/*`, кроме `top-campaigns` |
 | `dataSource`: `manual`, `mock`, `binom`                | `/statistics`                                        |
 | `status`: `draft`, `active`, `paused`, `archived`      | `/campaigns`                                         |
@@ -80,6 +99,10 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 | `sort` и `order` (`asc`, `desc`)                       | `/campaigns`, по умолчанию `spend` и `desc`          |
 | `page`, `limit` (до 100, по умолчанию 20)              | `/campaigns`, `/statistics`                          |
 | `limit` (до 20, по умолчанию 5), `order`               | `/dashboard/top-campaigns`                           |
+
+Для `/reports` параметр `groupBy` принимает `campaign`, `source`, `country`, `vertical`, `buyer`, `day`, `week`, `month`, `weekday`. Сортировка: `id`, `name`, `campaigns`, любой показатель и `spendChange`, `revenueChange`, `profitChange`. У `/reports/export` есть ещё `columns`: список колонок через запятую.
+
+Для `/activity-logs`: `search`, `userId`, `entityType` (`campaign`, `source`, `user`, `integration`, `settings`) и `entityId`. Для `/notifications`: `state=unread` и `type`. У обоих есть `page` и `limit`.
 
 Сортировать кампании можно по полям `id`, `name`, `status`, `trafficSource`, `assignedUser`, `countryCode`, `vertical`, `dailyBudget`, `createdAt` и по любому показателю. Кампании без значения всегда в конце.
 
@@ -133,7 +156,11 @@ Invoke-RestMethod "$api/campaigns/433" -Method Patch -ContentType "application/j
 }
 ```
 
-**Массовый архив:** `{ "ids": [433, 434] }`. **Заметка:** `{ "body": "Text" }`.
+**Массовый архив и назначение кампаний:** `{ "ids": [433, 434] }`. **Источник:** `{ "name": "Bing Ads" }`.
+
+**Правила уведомлений:** любые из полей `negativeProfit`, `budgetExceeded`, `lowRoi`, `syncResult` (`true` или `false`) и `minRoi` (целое число процентов).
+
+**Интеграция:** `isEnabled`, `syncIntervalMinutes` (от 5 до 1440) для `mock` и `binom`, `chatId` для `telegram`. Ключи и токены через API не передаются никогда. **Заметка:** `{ "body": "Text" }`.
 
 **Деньги передаются текстом** в обе стороны. Число JSON превратилось бы в JavaScript в двоичную дробь и могло бы потерять точность.
 

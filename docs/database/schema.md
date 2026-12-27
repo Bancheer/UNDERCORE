@@ -107,6 +107,7 @@ erDiagram
     text type
     text title
     text message
+    numeric value
     text dedupe_key
     timestamptz read_at
     timestamptz created_at
@@ -193,6 +194,8 @@ WHERE status = 'running';
 ```
 
 Если сервер упадёт посреди синхронизации, строка останется в статусе `running`. Поэтому перед запуском слишком старые записи `running` будут помечаться как `failed`.
+
+**Число события хранится отдельно от текста.** Поле `value` в `notifications` содержит убыток или превышение бюджета в долларах, а для `low_roi` проценты. У событий без числа там `NULL`.
 
 **Уведомления не повторяются.** `UNIQUE (user_id, dedupe_key)`. Ключ строится из типа, кампании и дня, например `negative_profit:42:2026-01-15`.
 
