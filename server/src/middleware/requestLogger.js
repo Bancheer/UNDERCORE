@@ -13,6 +13,8 @@ export function requestLogger(req, res, next) {
       statusCode: res.statusCode,
       // Only the id: names and emails do not belong in a log
       userId: req.user?.id,
+      // User 1 of the demo is not user 1 of the application
+      isDemo: req.session?.isDemo || undefined,
       durationMs: Math.round(performance.now() - startedAt),
     });
   });

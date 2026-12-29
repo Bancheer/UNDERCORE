@@ -1,12 +1,15 @@
 import * as authService from '../services/authService.js';
+import { isDemoReady, openDemo } from '../services/demoService.js';
 import { getPreferences } from '../services/settingsService.js';
 import { sendSuccess } from '../utils/response.js';
 import { clearSessionCookie, setSessionCookie } from '../utils/sessionCookie.js';
 
 /** What the interface needs to know about the person who is signed in. */
-async function sendProfile(res, { id, fullName, email, role }) {
+async function sendProfile(res, { id, fullName, email, role }, { isDemo } = {}) {
   const preferences = await getPreferences({ id });
-  sendSuccess(res, { id, fullName, email, role, preferences });
+  // For an ordinary user the field is undefined, and JSON leaves it out
+  const demo = isDemo || undefined;
+  sendSuccess(res, { id, fullName, email, role, preferences, isDemo: demo });
 }
 
 /** The token goes only into the cookie. The body never contains it. */
@@ -18,6 +21,18 @@ export async function login(req, res) {
   await sendProfile(res, user);
 }
 
+/** The login page asks whether to show the buttons of the demo. */
+export function getDemo(req, res) {
+  sendSuccess(res, { isAvailable: isDemoReady() });
+}
+
+export async function loginToDemo(req, res) {
+  await openDemo(req.valid.body.role, async (user) => {
+    setSessionCookie(res, user, { isDemo: true });
+    await sendProfile(res, user, { isDemo: true });
+  });
+}
+
 /** Works without a session too: signing out twice is not an error. */
 export function logout(req, res) {
   clearSessionCookie(res);
@@ -25,7 +40,7 @@ export function logout(req, res) {
 }
 
 export async function getMe(req, res) {
-  await sendProfile(res, req.user);
+  await sendProfile(res, req.user, req.session);
 }
 
 export async function updateMe(req, res) {

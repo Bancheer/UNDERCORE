@@ -6,6 +6,8 @@ import { Checkbox } from '../../components/Checkbox.jsx';
 import { IconButton } from '../../components/IconButton.jsx';
 import { Input } from '../../components/Input.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useRequest } from '../../hooks/useRequest.js';
+import { getDemoStatus } from '../../services/authService.js';
 import { LoginArtwork } from './LoginArtwork.jsx';
 import styles from './LoginPage.module.css';
 
@@ -35,7 +37,9 @@ export function LoginPage() {
   const [submitError, setSubmitError] = useState(null);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { status, isExpired, signIn } = useAuth();
+  const { status, isExpired, signIn, signInToDemo } = useAuth();
+  // An error only means that there are no demo buttons, the form works without them
+  const { data: demo } = useRequest(getDemoStatus);
   const location = useLocation();
 
   // Also works after a successful login: the status changes, and this page is left
@@ -62,10 +66,14 @@ export function LoginPage() {
       return;
     }
 
+    await submit(() => signIn(form));
+  }
+
+  async function submit(enter) {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await signIn(form);
+      await enter();
     } catch (error) {
       setSubmitError(error.message);
       setIsSubmitting(false);
@@ -134,6 +142,29 @@ export function LoginPage() {
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in' : 'Sign in'}
           </Button>
+
+          {demo?.isAvailable && (
+            <div className={styles.demo}>
+              <p className={styles.demoLabel}>Live demo</p>
+              <p>No password needed. The data is made up and view only.</p>
+              <div className={styles.demoButtons}>
+                <Button
+                  variant="secondary"
+                  disabled={isSubmitting}
+                  onClick={() => submit(() => signInToDemo('admin'))}
+                >
+                  View as administrator
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={isSubmitting}
+                  onClick={() => submit(() => signInToDemo('media_buyer'))}
+                >
+                  View as media buyer
+                </Button>
+              </div>
+            </div>
+          )}
 
           {DEMO_ACCOUNT && (
             <div className={styles.demo}>

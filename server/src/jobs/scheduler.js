@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { env } from '../config/env.js';
 import { deleteOldRecords } from '../repositories/cleanupRepository.js';
 import { checkCampaigns } from '../services/alertService.js';
+import { refreshDemo } from '../services/demoService.js';
 import { synchronizeDue } from '../services/syncService.js';
 import { sendPendingMessages } from '../services/telegramService.js';
 import { logger } from '../utils/logger.js';
@@ -18,6 +19,9 @@ const JOBS = [
   { name: 'telegram', schedule: EVERY_MINUTE, run: sendPendingMessages },
   { name: 'cleanup', schedule: env.jobs.cleanupCron, run: deleteOldRecords },
 ];
+
+/** Dates of the demo data are counted from "now", so without it the demo would grow old. */
+const DEMO_JOB = { name: 'demo data', schedule: '5 */3 * * *', run: refreshDemo };
 
 const tasks = [];
 const running = new Set();
@@ -37,21 +41,32 @@ export async function runJob({ name, run }) {
   }
 }
 
+/** Runs a job and remembers it, so stopJobs() can wait for the end. */
+async function runTracked(job) {
+  const execution = runJob(job);
+  running.add(execution);
+  await execution;
+  running.delete(execution);
+}
+
+function scheduleJob(job) {
+  const task = cron.schedule(
+    job.schedule,
+    () => runTracked(job),
+    // noOverlap: a run that takes longer than its interval is not started twice
+    { name: job.name, timezone: 'UTC', noOverlap: true },
+  );
+  tasks.push(task);
+}
+
+/** Creates the demo data now and then regularly, also when JOBS_ENABLED is false. */
+export function startDemo() {
+  runTracked(DEMO_JOB);
+  scheduleJob(DEMO_JOB);
+}
+
 export function startJobs() {
-  for (const job of JOBS) {
-    const task = cron.schedule(
-      job.schedule,
-      async () => {
-        const execution = runJob(job);
-        running.add(execution);
-        await execution;
-        running.delete(execution);
-      },
-      // noOverlap: a run that takes longer than its interval is not started twice
-      { name: job.name, timezone: 'UTC', noOverlap: true },
-    );
-    tasks.push(task);
-  }
+  JOBS.forEach(scheduleJob);
   logger.info('Jobs started', { jobs: JOBS.map((job) => job.name) });
 }
 

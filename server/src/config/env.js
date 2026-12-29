@@ -40,6 +40,9 @@ const envSchema = z.object({
   // On Railway it is X-Real-IP. Without a proxy it must stay empty, see clientAddress.js
   CLIENT_IP_HEADER: optional(z.string().regex(/^[\w-]+$/, 'must be a name of a header')),
 
+  // Buttons on the login page that let anyone look at made-up data, see demoService.js
+  DEMO_LOGIN: z.enum(['true', 'false']).default('false'),
+
   // External systems. Without an address or a key the integration is "not configured".
   MOCK_API_URL: optional(z.url({ protocol: /^https?$/ })),
   MOCK_API_KEY: optional(z.string()),
@@ -93,6 +96,7 @@ export function parseEnv(rawEnv) {
     jwtSecret: result.data.JWT_SECRET,
     appOrigin: result.data.APP_ORIGIN ?? DEFAULT_APP_ORIGIN,
     clientIpHeader: result.data.CLIENT_IP_HEADER,
+    isDemoEnabled: result.data.DEMO_LOGIN === 'true',
     mockApi: {
       url: result.data.MOCK_API_URL ?? mockDefaults.url,
       apiKey: result.data.MOCK_API_KEY ?? mockDefaults.apiKey,

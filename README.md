@@ -2,6 +2,8 @@
 
 **Advertising intelligence and campaign management platform.** UNDERCORE gives media buying teams one place to track spend, revenue and profit across traffic sources, manage campaigns, and react to losses before they grow.
 
+**[Live demo](https://undercoreserver-production.up.railway.app)**: choose **View as administrator** or **View as media buyer** on the sign-in page. No password is needed. The data is made up and view only.
+
 ![Overview dashboard](docs/screenshots/overview.png)
 
 ## Product Overview
@@ -74,6 +76,7 @@ Key design decisions:
 - **Exact money.** Amounts are stored as `NUMERIC`, summed in SQL and sent as strings, so floating-point errors never reach a report. ROI is always calculated from totals, never averaged.
 - **Revocable sessions.** A token version stored per user invalidates existing sessions after a password change or deactivation. The role is read from the database on every request.
 - **CSRF protection.** `SameSite=Lax` cookies combined with an `Origin` check on every state-changing request.
+- **Isolated public demo.** Visitors get their own database schema over read-only connections and sessions signed with a separate key, so the demo cannot show or change real data.
 - **Safe background jobs.** Unique constraints, deduplication keys and `FOR UPDATE SKIP LOCKED` make every job safe to repeat.
 
 Read more in the [architecture overview](docs/architecture/overview.md) and the [design system](docs/design/design-system.md).
@@ -131,7 +134,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open <http://localhost:5173> and sign in with a demo account. These accounts exist only in the local demo database, and the seed command refuses to run in production.
+Open <http://localhost:5173> and sign in with a demo account. These passwords work only in the local demo database, and the seed command refuses to run in production.
 
 | Role          | Email                    | Password    |
 | ------------- | ------------------------ | ----------- |
@@ -177,6 +180,7 @@ All variables are validated at startup. Invalid configuration stops the server w
 | `LOG_LEVEL`                                       | No            | `debug`, `info`, `error` or `silent`                             |
 | `DATABASE_POOL_MAX`                               | No            | Maximum number of database connections, `10` by default          |
 | `CLIENT_IP_HEADER`                                | No            | Header with the visitor address, set only behind a trusted proxy |
+| `DEMO_LOGIN`                                      | No            | `true` adds the public view-only demo to the sign-in page        |
 | `TEST_DATABASE_URL`                               | No            | Integration test database, its name must end with `_test`        |
 | `MOCK_API_URL`, `MOCK_API_KEY`                    | No            | Mock statistics provider, do not set in production               |
 | `BINOM_REPORT_URL`, `BINOM_API_KEY`               | No            | Binom Tracker v1 connection                                      |
@@ -238,9 +242,9 @@ Integration tests run only against a database whose name ends with `_test`.
 
 | Suite              | Tests | Coverage                                                                   |
 | ------------------ | ----- | -------------------------------------------------------------------------- |
-| Client             | 80    | Pages, forms, roles, loading and error states                              |
-| Server unit        | 131   | Alert rules, metrics, configuration, HTTP retries, error format            |
-| Server integration | 295   | Authentication, ownership, campaigns, reports, synchronization, migrations |
+| Client             | 85    | Pages, forms, roles, loading and error states                              |
+| Server unit        | 132   | Alert rules, metrics, configuration, HTTP retries, error format            |
+| Server integration | 323   | Authentication, ownership, campaigns, reports, synchronization, migrations |
 | Mock API           | 12    | Endpoints and simulated failures                                           |
 
 ## Deployment

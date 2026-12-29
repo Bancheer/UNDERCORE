@@ -54,6 +54,16 @@ export async function findCredentials(email) {
   return rows[0];
 }
 
+/** The person whose eyes a visitor of the demo gets. Used only inside runInDemo(). */
+export async function findDemoUser(role) {
+  const { rows } = await pool.query(
+    `SELECT ${PUBLIC_FIELDS}, token_version AS "tokenVersion"
+     FROM users WHERE role = $1 AND is_active ORDER BY id LIMIT 1`,
+    [role],
+  );
+  return rows[0];
+}
+
 /** Returns nothing if the user was deactivated while the password was being checked. */
 export async function recordLogin(id, passwordHash) {
   const { rows } = await pool.query(

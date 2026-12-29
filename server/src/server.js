@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { closeDatabase } from './config/database.js';
 import { env } from './config/env.js';
-import { startJobs, stopJobs } from './jobs/scheduler.js';
+import { startDemo, startJobs, stopJobs } from './jobs/scheduler.js';
 import { logger } from './utils/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -21,6 +21,9 @@ const server = app.listen(env.port, (error) => {
   logger.info('Server started', { port: env.port, nodeEnv: env.nodeEnv });
   if (env.jobs.isEnabled) {
     startJobs();
+  }
+  if (env.isDemoEnabled) {
+    startDemo();
   }
 });
 

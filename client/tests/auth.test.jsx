@@ -41,7 +41,7 @@ describe('login', () => {
     click('Sign in');
 
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
-    expect(requests.map((request) => request.name)).toEqual(['GET /auth/me']);
+    expect(requests.map((request) => request.name)).not.toContain('POST /auth/login');
     await findHeading('Sign in');
   });
 
@@ -76,6 +76,62 @@ describe('login', () => {
     all['GET /auth/me'] = ok(ADMIN);
     click('Try again');
     expect(await findHeading('Campaigns')).toBeInTheDocument();
+  });
+});
+
+describe('public demo', () => {
+  const VISITOR = { ...ADMIN, isDemo: true };
+
+  it('opens without a password and says that it is a demo', async () => {
+    const { requests } = stubApi({
+      'GET /auth/me': NO_SESSION,
+      'GET /auth/demo': ok({ isAvailable: true }),
+      'POST /auth/demo': ok(VISITOR),
+    });
+    openApp('/login');
+    fireEvent.click(await screen.findByRole('button', { name: 'View as administrator' }));
+
+    expect(await findHeading('Overview')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Demo' })).toBeVisible();
+    const sent = requests.find((request) => request.name === 'POST /auth/demo');
+    expect(sent.body).toEqual({ role: 'admin' });
+  });
+
+  it('is not offered when the server has none', async () => {
+    stubApi({ 'GET /auth/me': NO_SESSION });
+    openApp('/login');
+    await findHeading('Sign in');
+    expect(screen.queryByText('Live demo')).toBeNull();
+  });
+
+  it('switches to the other role', async () => {
+    stubApi({
+      'GET /auth/me': ok(VISITOR),
+      'POST /auth/demo': ok({ ...BUYER, isDemo: true }),
+    });
+    openApp('/team');
+    await findHeading('Team');
+    click('View as media buyer');
+
+    expect(await findHeading('Overview')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View as administrator' })).toBeVisible();
+  });
+
+  it('changes the theme without asking the server', async () => {
+    const { requests } = stubApi({ 'GET /auth/me': ok(VISITOR) });
+    openApp('/system');
+    await findHeading(/status/i);
+    click('Light theme');
+
+    expect(await screen.findByRole('button', { name: 'Dark theme' })).toBeVisible();
+    expect(requests.every(({ name }) => name.startsWith('GET'))).toBe(true);
+  });
+
+  it('is not mentioned to an ordinary user', async () => {
+    stubApi({ 'GET /auth/me': ok(ADMIN) });
+    openApp('/system');
+    await findHeading(/status/i);
+    expect(screen.queryByRole('complementary', { name: 'Demo' })).toBeNull();
   });
 });
 

@@ -11,8 +11,8 @@ const COOKIE_OPTIONS = {
 };
 
 /** Without maxAge the browser forgets the cookie when it is closed. */
-export function setSessionCookie(res, user, { remember }) {
-  res.cookie(SESSION_COOKIE, createSessionToken(user, { remember }), {
+export function setSessionCookie(res, user, { remember = false, isDemo = false }) {
+  res.cookie(SESSION_COOKIE, createSessionToken(user, { remember, isDemo }), {
     ...COOKIE_OPTIONS,
     maxAge: remember ? REMEMBERED_SESSION_SECONDS * 1000 : undefined,
   });
