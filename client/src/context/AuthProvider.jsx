@@ -3,6 +3,7 @@ import { onSessionEnd } from '../services/apiClient.js';
 import {
   getCurrentUser,
   login,
+  loginToDemo,
   logout,
   updatePreferences,
 } from '../services/authService.js';
@@ -90,6 +91,9 @@ export function AuthProvider({ children }) {
   async function changePreferences(changes) {
     const previous = session.user.preferences;
     applyPreferences({ ...previous, ...changes });
+    if (session.user.isDemo) {
+      return; // the server saves nothing in the demo, the choice lives until a reload
+    }
     try {
       await updatePreferences(changes);
     } catch (error) {
@@ -102,6 +106,10 @@ export function AuthProvider({ children }) {
     setUser(await login(credentials));
   }
 
+  async function signInToDemo(role) {
+    setUser(await loginToDemo(role));
+  }
+
   async function signOut() {
     await logout();
     setSession({ ...SIGNED_OUT, isByChoice: true });
@@ -109,7 +117,15 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext
-      value={{ ...session, signIn, signOut, reload, setUser, changePreferences }}
+      value={{
+        ...session,
+        signIn,
+        signInToDemo,
+        signOut,
+        reload,
+        setUser,
+        changePreferences,
+      }}
     >
       {children}
     </AuthContext>

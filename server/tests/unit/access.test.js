@@ -18,7 +18,12 @@ describe('session token', () => {
   it('names the user and contains nothing private', () => {
     const token = createSessionToken(USER, { remember: true });
 
-    expect(readSessionToken(token)).toEqual({ userId: 7, version: 3, remember: true });
+    expect(readSessionToken(token)).toEqual({
+      userId: 7,
+      version: 3,
+      remember: true,
+      isDemo: false,
+    });
     expect(Object.keys(jwt.decode(token)).sort()).toEqual(
       ['exp', 'iat', 'remember', 'sub', 'version'].sort(),
     );

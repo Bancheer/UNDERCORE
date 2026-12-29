@@ -43,41 +43,46 @@ export async function runMigrations(files) {
     // If two servers start together, the second one waits here for the first.
     // PostgreSQL releases the lock at the end of the transaction.
     await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK_ID]);
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS schema_migrations (
-        name       TEXT PRIMARY KEY,
-        checksum   TEXT NOT NULL,
-        applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      )
-    `);
-
-    const applied = await readAppliedMigrations(client);
-    const newNames = [];
-
-    for (const { name, sql, checksum } of migrations) {
-      if (applied.has(name)) {
-        if (applied.get(name).checksum !== checksum) {
-          throw new Error(
-            `${name} was changed after it had been applied. ` +
-              'Restore the file and put the change into a new migration',
-          );
-        }
-        continue;
-      }
-
-      try {
-        await client.query(sql);
-      } catch (error) {
-        throw new Error(`${name} failed: ${error.message}`, { cause: error });
-      }
-      await client.query(
-        'INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)',
-        [name, checksum],
-      );
-      newNames.push(name);
-    }
-    return newNames;
+    return applyMigrations(client, migrations);
   });
+}
+
+/** The same inside a transaction that is already open. */
+export async function applyMigrations(client, migrations) {
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      name       TEXT PRIMARY KEY,
+      checksum   TEXT NOT NULL,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+
+  const applied = await readAppliedMigrations(client);
+  const newNames = [];
+
+  for (const { name, sql, checksum } of migrations) {
+    if (applied.has(name)) {
+      if (applied.get(name).checksum !== checksum) {
+        throw new Error(
+          `${name} was changed after it had been applied. ` +
+            'Restore the file and put the change into a new migration',
+        );
+      }
+      continue;
+    }
+
+    try {
+      await client.query(sql);
+    } catch (error) {
+      throw new Error(`${name} failed: ${error.message}`, { cause: error });
+    }
+    await client.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)', [
+      name,
+      checksum,
+    ]);
+    newNames.push(name);
+  }
+  return newNames;
 }
 
 /** Lists all migration files. appliedAt is null for those that are still waiting. */

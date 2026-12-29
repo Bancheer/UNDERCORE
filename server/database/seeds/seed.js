@@ -37,6 +37,52 @@ async function addPasswordHash(user) {
   return { ...user, password_hash: await hashPassword(DEMO_PASSWORD) };
 }
 
+/**
+ * Fills empty tables. users must already have password_hash. The caller decides where the
+ * tables are and whether demo data is allowed there.
+ */
+export async function insertDemoData(client, data) {
+  // Parents first: a campaign cannot reference a user that does not exist yet
+  await insertRows(client, 'users', data.users);
+  await client.query('INSERT INTO notification_settings (user_id) SELECT id FROM users');
+  await client.query('INSERT INTO user_preferences (user_id) SELECT id FROM users');
+  await insertRows(client, 'traffic_sources', data.trafficSources);
+
+  // The integration itself was created by a migration, here it only becomes connected
+  const lastSync = data.syncLogs.at(-1);
+  const { rows } = await client.query(
+    `UPDATE integrations
+     SET is_enabled = true, connection_status = 'connected', last_checked_at = $1,
+         updated_at = $1
+     WHERE provider = 'mock'
+     RETURNING id`,
+    [lastSync.finished_at],
+  );
+  const integrationId = rows[0].id;
+
+  await insertRows(
+    client,
+    'campaigns',
+    data.campaigns.map((campaign) => ({
+      ...campaign,
+      integration_id: campaign.external_id ? integrationId : null,
+    })),
+  );
+  await insertRows(client, 'campaign_statistics', data.statistics);
+  await insertRows(client, 'campaign_notes', data.notes);
+  await insertRows(
+    client,
+    'synchronization_logs',
+    data.syncLogs.map((log) => ({ ...log, integration_id: integrationId })),
+  );
+  await insertRows(client, 'notifications', data.notifications);
+  await insertRows(client, 'activity_logs', data.activityLogs);
+
+  for (const table of ['users', 'traffic_sources', 'campaigns']) {
+    await moveIdCounter(client, table);
+  }
+}
+
 /** Fills an empty local database. Returns the number of rows in each group. */
 export async function seedDatabase(now = new Date()) {
   assertDemoDataAllowed(env);
@@ -55,47 +101,7 @@ export async function seedDatabase(now = new Date()) {
       );
     }
 
-    // Parents first: a campaign cannot reference a user that does not exist yet
-    await insertRows(client, 'users', users);
-    await client.query(
-      'INSERT INTO notification_settings (user_id) SELECT id FROM users',
-    );
-    await client.query('INSERT INTO user_preferences (user_id) SELECT id FROM users');
-    await insertRows(client, 'traffic_sources', data.trafficSources);
-
-    // The integration itself was created by a migration, here it only becomes connected
-    const lastSync = data.syncLogs.at(-1);
-    const { rows } = await client.query(
-      `UPDATE integrations
-       SET is_enabled = true, connection_status = 'connected', last_checked_at = $1,
-           updated_at = $1
-       WHERE provider = 'mock'
-       RETURNING id`,
-      [lastSync.finished_at],
-    );
-    const integrationId = rows[0].id;
-
-    await insertRows(
-      client,
-      'campaigns',
-      data.campaigns.map((campaign) => ({
-        ...campaign,
-        integration_id: campaign.external_id ? integrationId : null,
-      })),
-    );
-    await insertRows(client, 'campaign_statistics', data.statistics);
-    await insertRows(client, 'campaign_notes', data.notes);
-    await insertRows(
-      client,
-      'synchronization_logs',
-      data.syncLogs.map((log) => ({ ...log, integration_id: integrationId })),
-    );
-    await insertRows(client, 'notifications', data.notifications);
-    await insertRows(client, 'activity_logs', data.activityLogs);
-
-    for (const table of ['users', 'traffic_sources', 'campaigns']) {
-      await moveIdCounter(client, table);
-    }
+    await insertDemoData(client, { ...data, users });
   });
 
   return Object.fromEntries(

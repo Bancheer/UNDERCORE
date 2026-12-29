@@ -29,6 +29,15 @@ export function forbiddenError(message) {
   return new AppError(403, 'FORBIDDEN', message);
 }
 
+/** A visitor of the public demo tries to change something. */
+export function demoReadOnlyError() {
+  return new AppError(
+    403,
+    'DEMO_READ_ONLY',
+    'This is a view-only demo, so nothing is changed',
+  );
+}
+
 /** The request is correct, but the current state of the data does not allow it. */
 export function conflictError(message) {
   return new AppError(409, 'CONFLICT', message);

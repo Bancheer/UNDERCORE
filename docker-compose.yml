@@ -14,6 +14,7 @@ x-app: &app
     JWT_SECRET: ${JWT_SECRET:-}
     APP_ORIGIN: http://localhost:8080
     PORT: 3000
+    DEMO_LOGIN: ${DEMO_LOGIN:-false}
 
 services:
   # The credentials are for this computer only, and the port is published

@@ -58,6 +58,12 @@
   margin-top: var(--space-2);
 }
 
+.demoButtons {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
 @media (max-width: 1023px) {
   .page {
     grid-template-columns: 1fr;

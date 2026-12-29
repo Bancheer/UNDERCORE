@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import styles from './AppShell.module.css';
+import { DemoBar } from './DemoBar.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
 
@@ -47,6 +48,7 @@ export function AppShell() {
       {/* "inert" switches off everything behind the open menu, also for the keyboard. */}
       <div className={styles.workspace} inert={isDrawerOpen}>
         <Topbar user={user} onToggleNavigation={toggleNavigation} />
+        {user.isDemo && <DemoBar user={user} />}
         <main className={styles.content}>
           <ErrorBoundary resetKey={pathname}>
             <Outlet />

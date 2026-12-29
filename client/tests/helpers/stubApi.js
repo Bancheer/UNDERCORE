@@ -63,6 +63,7 @@ const DEFAULT_ANSWERS = {
   'GET /health': ok({ version: '0.1.0', uptimeSeconds: 7509 }),
   'GET /ready': ok({ status: 'ready' }),
   'GET /auth/me': ok(ADMIN),
+  'GET /auth/demo': ok({ isAvailable: false }),
   'GET /campaigns': page([CAMPAIGN], { statusCounts: { all: 1, active: 1 } }),
   'GET /campaigns/433': ok(CAMPAIGN),
   'GET /campaigns/433/statistics': ok([{ ...DAY, id: 1, dataSource: 'manual' }]),

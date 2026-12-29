@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as controller from '../controllers/integrationController.js';
+import { refuseDemo } from '../middleware/requireAuth.js';
 import { validate } from '../middleware/validate.js';
 import { idParams } from '../validators/common.js';
 import {
@@ -31,6 +32,7 @@ integrationRoutes.post('/:id/sync', validate({ params }), controller.synchronize
 // Which campaign of the provider is which campaign here
 integrationRoutes.get(
   '/:id/campaigns',
+  refuseDemo, // it asks the provider with the real key
   validate({ params }),
   controller.listProviderCampaigns,
 );

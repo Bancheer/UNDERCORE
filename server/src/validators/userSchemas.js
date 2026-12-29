@@ -5,6 +5,8 @@ const MIN_PASSWORD_LENGTH = 12;
 /** bcrypt ignores everything after byte 72. A Cyrillic letter takes two bytes. */
 const MAX_PASSWORD_BYTES = 72;
 
+const role = z.enum(['admin', 'media_buyer']);
+
 const email = z
   .string()
   .trim()
@@ -31,6 +33,8 @@ export const loginBody = z.strictObject({
   remember: z.boolean().default(false),
 });
 
+export const demoLoginBody = z.strictObject({ role });
+
 export const changePasswordBody = z
   .strictObject({ currentPassword, newPassword })
   .refine((body) => body.newPassword !== body.currentPassword, {
@@ -45,7 +49,7 @@ export const updateProfileBody = z.strictObject({ fullName });
 const userFields = z.strictObject({
   fullName,
   email,
-  role: z.enum(['admin', 'media_buyer']),
+  role,
   password: newPassword,
 });
 
